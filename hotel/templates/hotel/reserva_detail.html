@@ -1,0 +1,160 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Reserva {{ reserva.numero_reserva }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .badge-pendiente { background: #f59e0b; }
+    .badge-confirmada { background: #10b981; }
+    .badge-cancelada { background: #ef4444; }
+    .badge-checkin { background: #3b82f6; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-event"></i> Reserva {{ reserva.numero_reserva }}</h5>
+    <a href="{% url 'hotel:reserva_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">Informacion de la Reserva</h6>
+                    <span class="badge badge-{{ reserva.estado }} fs-6">{{ reserva.get_estado_display }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Numero de Reserva</small>
+                            <strong class="fs-5">{{ reserva.numero_reserva }}</strong>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Huesped</small>
+                            <strong>{{ reserva.huesped.nombre }}</strong>
+                            <div class="text-muted small">{{ reserva.huesped.get_tipo_documento_display }}: {{ reserva.huesped.documento }}</div>
+                            {% if reserva.huesped.telefono %}
+                            <div class="text-muted small"><i class="bi bi-telephone"></i> {{ reserva.huesped.telefono }}</div>
+                            {% endif %}
+                            {% if reserva.huesped.email %}
+                            <div class="text-muted small"><i class="bi bi-envelope"></i> {{ reserva.huesped.email }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Habitacion</small>
+                            <strong>Hab. {{ reserva.habitacion.numero }}</strong> - {{ reserva.habitacion.tipo.nombre }}
+                            <div class="text-muted small">Piso {{ reserva.habitacion.piso }}</div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Numero de huespedes</small>
+                            <strong>{{ reserva.numero_huespedes }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Fecha de Entrada</small>
+                            <strong>{{ reserva.fecha_entrada|date:"d/m/Y" }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Fecha de Salida</small>
+                            <strong>{{ reserva.fecha_salida|date:"d/m/Y" }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Noches</small>
+                            <strong>{{ reserva.noches }}</strong>
+                        </div>
+                    </div>
+                    {% if reserva.observaciones %}
+                    <div class="col-12">
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Observaciones</small>
+                            <span>{{ reserva.observaciones }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Precio -->
+        <div class="card mb-3">
+            <div class="card-body text-center">
+                <div class="text-muted small">Precio Total</div>
+                <div class="fs-3 fw-bold text-primary">${{ reserva.precio_total|floatformat:0 }}</div>
+                <div class="text-muted small">
+                    {{ reserva.noches }} noche{{ reserva.noches|pluralize:"s" }} x ${{ reserva.habitacion.tipo.precio_por_noche|floatformat:0 }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Acciones</h6>
+
+                {% if reserva.estado == 'pendiente' %}
+                <form method="post" action="{% url 'hotel:reserva_confirmar' reserva.pk %}" class="mb-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle"></i> Confirmar Reserva
+                    </button>
+                </form>
+                <form method="post" action="{% url 'hotel:reserva_cancelar' reserva.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Esta seguro de cancelar esta reserva?')">
+                        <i class="bi bi-x-circle"></i> Cancelar Reserva
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if reserva.estado == 'confirmada' %}
+                <form method="post" action="{% url 'hotel:reserva_checkin' reserva.pk %}" class="mb-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-door-open"></i> Realizar Check-in
+                    </button>
+                </form>
+                <form method="post" action="{% url 'hotel:reserva_cancelar' reserva.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger w-100" onclick="return confirm('Esta seguro de cancelar esta reserva?')">
+                        <i class="bi bi-x-circle"></i> Cancelar Reserva
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if reserva.estado == 'checkin' %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle"></i> Check-in ya realizado. El hospedaje esta en curso.
+                </div>
+                {% endif %}
+
+                {% if reserva.estado == 'cancelada' %}
+                <div class="alert alert-danger mb-0">
+                    <i class="bi bi-x-circle"></i> Esta reserva fue cancelada.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <small class="text-muted d-block">Creado por: {{ reserva.created_by.username|default:"Sistema" }}</small>
+                <small class="text-muted d-block">Fecha: {{ reserva.created_at|date:"d/m/Y H:i" }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,329 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Nueva Orden - Restaurante{% endblock %}
+
+{% block extra_css %}
+<style>
+    .menu-item-btn {
+        cursor: pointer;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+        transition: all 0.2s;
+        background: #fff;
+    }
+    .menu-item-btn:hover {
+        border-color: #2563eb;
+        background: #eff6ff;
+    }
+    .menu-item-btn .item-name { font-weight: 600; font-size: 0.9rem; }
+    .menu-item-btn .item-price { color: #2563eb; font-weight: 700; }
+    .cart-item {
+        padding: 8px 12px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-total {
+        background: #f8fafc;
+        padding: 15px;
+        border-radius: 8px;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+    .category-tab {
+        cursor: pointer;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        transition: all 0.2s;
+        display: inline-block;
+        margin-bottom: 5px;
+    }
+    .category-tab:hover, .category-tab.active {
+        background: #2563eb;
+        color: #fff;
+        border-color: #2563eb;
+    }
+    .cart-empty {
+        text-align: center;
+        color: #9ca3af;
+        padding: 40px 20px;
+    }
+    #cart-container { max-height: 400px; overflow-y: auto; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Nueva Orden</h4>
+    </div>
+    <a href="{% url 'restaurante:orden_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="row g-3">
+    <!-- Left: Menu items -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-2"><i class="bi bi-book"></i> Menu</h6>
+                <!-- Mesa select -->
+                <div class="row g-2 mb-2">
+                    <div class="col-md-6">
+                        <select id="mesa-select" class="form-select form-select-sm">
+                            <option value="">-- Sin mesa --</option>
+                            {% for mesa in mesas %}
+                            <option value="{{ mesa.id }}">Mesa {{ mesa.numero }} ({{ mesa.capacidad }} pers.) {% if mesa.ubicacion %}- {{ mesa.ubicacion }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" id="search-menu" class="form-control form-control-sm" placeholder="Buscar item...">
+                    </div>
+                </div>
+                <!-- Category filter -->
+                <div id="category-tabs">
+                    <span class="category-tab active" data-category="all">Todos</span>
+                    {% for cat in categorias %}
+                    <span class="category-tab" data-category="{{ cat.id }}">{{ cat.nombre }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                <div id="menu-items">
+                    {% for item in items_disponibles %}
+                    <div class="menu-item-btn" data-id="{{ item.id }}" data-name="{{ item.nombre }}" data-price="{{ item.precio }}" data-category="{{ item.categoria_id|default:'none' }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="item-name">{{ item.nombre }}</span>
+                                {% if item.categoria %}
+                                <br><small class="text-muted">{{ item.categoria.nombre }}</small>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <span class="item-price">${{ item.precio|floatformat:0 }}</span>
+                                <br><small class="text-muted"><i class="bi bi-clock"></i> {{ item.tiempo_preparacion }} min</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-muted py-4">
+                        No hay items disponibles en el menu.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Cart -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-cart3"></i> Orden Actual</h6>
+                <span class="badge bg-primary" id="cart-count">0 items</span>
+            </div>
+            <div class="card-body p-0">
+                <div id="cart-container">
+                    <div id="cart-empty" class="cart-empty">
+                        <i class="bi bi-cart fs-1"></i>
+                        <p class="mt-2">Haz clic en un plato para agregarlo</p>
+                    </div>
+                    <div id="cart-items" style="display:none;"></div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="cart-total d-flex justify-content-between mb-3">
+                    <span>Total:</span>
+                    <span id="cart-total">$0</span>
+                </div>
+                <div class="mb-2">
+                    <textarea id="observaciones" class="form-control form-control-sm" rows="2" placeholder="Observaciones de la orden..."></textarea>
+                </div>
+                <button id="btn-crear-orden" class="btn btn-primary w-100" disabled>
+                    <i class="bi bi-check-circle"></i> Crear Orden
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    let cart = [];
+
+    function renderCart() {
+        const container = document.getElementById('cart-items');
+        const empty = document.getElementById('cart-empty');
+        const countBadge = document.getElementById('cart-count');
+        const totalEl = document.getElementById('cart-total');
+        const btnCrear = document.getElementById('btn-crear-orden');
+
+        if (cart.length === 0) {
+            empty.style.display = 'block';
+            container.style.display = 'none';
+            countBadge.textContent = '0 items';
+            totalEl.textContent = '$0';
+            btnCrear.disabled = true;
+            return;
+        }
+
+        empty.style.display = 'none';
+        container.style.display = 'block';
+        btnCrear.disabled = false;
+
+        let html = '';
+        let total = 0;
+        let itemCount = 0;
+
+        cart.forEach(function(item, index) {
+            const subtotal = item.price * item.qty;
+            total += subtotal;
+            itemCount += item.qty;
+            html += '<div class="cart-item">' +
+                '<div>' +
+                    '<strong>' + item.name + '</strong><br>' +
+                    '<small class="text-muted">$' + Number(item.price).toLocaleString('es-CO') + ' x ' + item.qty + '</small>' +
+                    (item.notas ? '<br><small class="text-muted fst-italic">' + item.notas + '</small>' : '') +
+                '</div>' +
+                '<div class="d-flex align-items-center gap-1">' +
+                    '<span class="fw-bold">$' + Number(subtotal).toLocaleString('es-CO') + '</span>' +
+                    '<button class="btn btn-sm btn-outline-secondary ms-2" onclick="cartMinus(' + index + ')"><i class="bi bi-dash"></i></button>' +
+                    '<span class="mx-1">' + item.qty + '</span>' +
+                    '<button class="btn btn-sm btn-outline-secondary" onclick="cartPlus(' + index + ')"><i class="bi bi-plus"></i></button>' +
+                    '<button class="btn btn-sm btn-outline-danger ms-1" onclick="cartRemove(' + index + ')"><i class="bi bi-trash"></i></button>' +
+                '</div>' +
+            '</div>';
+        });
+
+        container.innerHTML = html;
+        countBadge.textContent = itemCount + ' items';
+        totalEl.textContent = '$' + Number(total).toLocaleString('es-CO');
+    }
+
+    window.cartPlus = function(index) {
+        cart[index].qty++;
+        renderCart();
+    };
+
+    window.cartMinus = function(index) {
+        if (cart[index].qty > 1) {
+            cart[index].qty--;
+        } else {
+            cart.splice(index, 1);
+        }
+        renderCart();
+    };
+
+    window.cartRemove = function(index) {
+        cart.splice(index, 1);
+        renderCart();
+    };
+
+    // Add item to cart
+    document.querySelectorAll('.menu-item-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.id);
+            const name = this.dataset.name;
+            const price = parseFloat(this.dataset.price);
+
+            const existing = cart.find(function(c) { return c.id === id; });
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ id: id, name: name, price: price, qty: 1, notas: '' });
+            }
+            renderCart();
+        });
+    });
+
+    // Category filter
+    document.querySelectorAll('.category-tab').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.category-tab').forEach(function(t) { t.classList.remove('active'); });
+            this.classList.add('active');
+            const cat = this.dataset.category;
+            document.querySelectorAll('.menu-item-btn').forEach(function(item) {
+                if (cat === 'all' || item.dataset.category === cat) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // Search
+    document.getElementById('search-menu').addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        document.querySelectorAll('.menu-item-btn').forEach(function(item) {
+            const name = item.dataset.name.toLowerCase();
+            item.style.display = name.includes(query) ? 'block' : 'none';
+        });
+        // Reset category tabs
+        document.querySelectorAll('.category-tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.category-tab[data-category="all"]').classList.add('active');
+    });
+
+    // Create order
+    document.getElementById('btn-crear-orden').addEventListener('click', function() {
+        const btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creando...';
+
+        const mesaId = document.getElementById('mesa-select').value;
+        const observaciones = document.getElementById('observaciones').value;
+
+        const items = cart.map(function(c) {
+            return {
+                item_menu_id: c.id,
+                cantidad: c.qty,
+                notas: c.notas || ''
+            };
+        });
+
+        const payload = {
+            mesa_id: mesaId ? parseInt(mesaId) : null,
+            items: items,
+            observaciones: observaciones
+        };
+
+        fetch("{% url 'restaurante:orden_create' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                window.location.href = "{% url 'restaurante:orden_list' %}";
+            } else {
+                alert(data.error || 'Error al crear la orden');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-circle"></i> Crear Orden';
+            }
+        })
+        .catch(function(err) {
+            alert('Error de conexion: ' + err.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> Crear Orden';
+        });
+    });
+
+    renderCart();
+})();
+</script>
+{% endblock %}

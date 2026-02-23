@@ -1,0 +1,85 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Vehiculos - Parqueadero{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-car-front"></i> Vehiculos</h4>
+        <small class="text-muted">Registro de vehiculos del parqueadero</small>
+    </div>
+    <div>
+        <a href="{% url 'parqueadero:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'parqueadero:vehiculo_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Vehiculo
+        </a>
+    </div>
+</div>
+
+<!-- Busqueda -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Buscar por placa, marca o color</label>
+                <input type="text" name="q" value="{{ query }}" class="form-control"
+                       placeholder="Ingrese placa, marca o color..." autofocus>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Placa</th>
+                        <th>Tipo</th>
+                        <th>Marca</th>
+                        <th>Color</th>
+                        <th>Propietario</th>
+                        <th>Telefono</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vehiculo in vehiculos %}
+                    <tr>
+                        <td><strong><span class="badge bg-dark fs-6">{{ vehiculo.placa }}</span></strong></td>
+                        <td>{{ vehiculo.tipo.nombre }}</td>
+                        <td>{{ vehiculo.marca|default:"-" }}</td>
+                        <td>{{ vehiculo.color|default:"-" }}</td>
+                        <td>{% if vehiculo.propietario %}{{ vehiculo.propietario.names }}{% else %}-{% endif %}</td>
+                        <td>{{ vehiculo.telefono|default:"-" }}</td>
+                        <td class="text-center">
+                            <a href="{% url 'parqueadero:vehiculo_edit' vehiculo.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Editar
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            {% if query %}
+                            No se encontraron vehiculos con "{{ query }}".
+                            {% else %}
+                            No hay vehiculos registrados.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

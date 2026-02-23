@@ -1,0 +1,87 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Mesas - Restaurante{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mesa-card-lg {
+        border-radius: 12px;
+        text-align: center;
+        padding: 20px;
+        transition: transform 0.2s;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .mesa-card-lg:hover { transform: translateY(-3px); }
+    .mesa-disponible { background: #d1fae5; border: 2px solid #10b981; color: #065f46; }
+    .mesa-ocupada { background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; }
+    .mesa-reservada { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; }
+    .mesa-inactiva { background: #e5e7eb; border: 2px solid #9ca3af; color: #6b7280; }
+    .mesa-card-lg .mesa-numero { font-size: 2rem; font-weight: 700; }
+    .mesa-card-lg .mesa-detail { font-size: 0.85rem; margin-top: 5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Mesas</h4>
+        <small class="text-muted">Gestion de mesas del restaurante</small>
+    </div>
+    <div>
+        <a href="{% url 'restaurante:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'restaurante:mesa_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Mesa
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for mesa in mesas %}
+    <div class="col-lg-2 col-md-3 col-sm-4 col-6">
+        <div class="mesa-card-lg {% if not mesa.activa %}mesa-inactiva{% else %}mesa-{{ mesa.estado }}{% endif %}">
+            <div class="mesa-numero">{{ mesa.numero }}</div>
+            <div class="mesa-detail">
+                <i class="bi bi-people-fill"></i> {{ mesa.capacidad }} personas
+            </div>
+            {% if mesa.ubicacion %}
+            <div class="mesa-detail">
+                <i class="bi bi-geo-alt"></i> {{ mesa.ubicacion }}
+            </div>
+            {% endif %}
+            <div class="mt-2">
+                <span class="badge {% if not mesa.activa %}bg-secondary{% elif mesa.estado == 'disponible' %}bg-success{% elif mesa.estado == 'ocupada' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                    {% if not mesa.activa %}Inactiva{% else %}{{ mesa.get_estado_display }}{% endif %}
+                </span>
+            </div>
+            <div class="mt-2">
+                <a href="{% url 'restaurante:mesa_edit' mesa.pk %}" class="btn btn-sm btn-outline-dark">
+                    <i class="bi bi-pencil"></i> Editar
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-grid-3x3-gap fs-1 mb-3"></i>
+            <p>No hay mesas registradas.</p>
+            <a href="{% url 'restaurante:mesa_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Crear primera mesa
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="mt-3 d-flex gap-3">
+    <small><span class="badge bg-success">&#9632;</span> Disponible</small>
+    <small><span class="badge bg-danger">&#9632;</span> Ocupada</small>
+    <small><span class="badge bg-warning">&#9632;</span> Reservada</small>
+    <small><span class="badge bg-secondary">&#9632;</span> Inactiva</small>
+</div>
+{% endblock %}

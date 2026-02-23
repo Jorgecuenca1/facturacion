@@ -1,0 +1,116 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Cerrar Orden {{ orden.numero_orden }} - Restaurante{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-check-circle"></i> Cerrar Orden {{ orden.numero_orden }}</h4>
+        <small class="text-muted">Confirmar cierre de la orden</small>
+    </div>
+    <a href="{% url 'restaurante:orden_detail' orden.pk %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Resumen de la Orden</h6>
+            </div>
+            <div class="card-body">
+                <!-- Info basica -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Orden:</strong> {{ orden.numero_orden }}<br>
+                        <strong>Mesa:</strong> {% if orden.mesa %}Mesa {{ orden.mesa.numero }}{% else %}-{% endif %}<br>
+                        <strong>Mesero:</strong> {{ orden.mesero.username|default:"-" }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Cliente:</strong> {{ orden.cliente.names|default:"-" }}<br>
+                        <strong>Hora:</strong> {{ orden.created_at|date:"d/m/Y H:i" }}<br>
+                        <strong>Estado actual:</strong>
+                        <span class="badge {% if orden.estado == 'abierta' %}bg-primary{% elif orden.estado == 'preparando' %}bg-warning text-dark{% elif orden.estado == 'servida' %}bg-info{% else %}bg-secondary{% endif %}">
+                            {{ orden.get_estado_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Items -->
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-center">Cant.</th>
+                                <th class="text-end">P. Unit.</th>
+                                <th class="text-end">Subtotal</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detalle in detalles %}
+                            <tr>
+                                <td>{{ detalle.item_menu.nombre }}</td>
+                                <td class="text-center">{{ detalle.cantidad }}</td>
+                                <td class="text-end">${{ detalle.precio_unitario|floatformat:0 }}</td>
+                                <td class="text-end">${{ detalle.subtotal|floatformat:0 }}</td>
+                                <td>
+                                    <span class="badge {% if detalle.estado == 'entregado' %}bg-success{% elif detalle.estado == 'listo' %}bg-primary{% elif detalle.estado == 'cancelado' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">
+                                        {{ detalle.get_estado_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Totales -->
+                <div class="bg-light rounded p-3 mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Subtotal:</span>
+                        <strong>${{ orden.subtotal|floatformat:0 }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Impuestos:</span>
+                        <strong>${{ orden.impuestos|floatformat:0 }}</strong>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fs-5">
+                        <strong>Total:</strong>
+                        <strong class="text-primary">${{ orden.total|floatformat:0 }}</strong>
+                    </div>
+                </div>
+
+                <!-- Form para cerrar -->
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Propina (opcional)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" name="propina" class="form-control" value="{{ orden.propina|floatformat:0 }}" step="100" min="0" placeholder="0">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Atencion:</strong> Al cerrar la orden, la mesa se marcara como disponible y la orden no podra modificarse.
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success btn-lg flex-fill">
+                            <i class="bi bi-check-circle"></i> Confirmar Cierre
+                        </button>
+                        <a href="{% url 'restaurante:orden_detail' orden.pk %}" class="btn btn-outline-secondary btn-lg">
+                            Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

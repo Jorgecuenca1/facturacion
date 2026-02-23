@@ -1,0 +1,58 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">{{ title }}</h5>
+    <a href="{% url 'nomina:periodo_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                            <li>{{ field }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Nombre del Periodo</label>
+                            {{ form.nombre }}
+                            <small class="text-muted">Ej: Nomina Febrero 2026, Quincena 1 Febrero 2026</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Tipo</label>
+                            {{ form.tipo }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha Inicio</label>
+                            {{ form.fecha_inicio }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha Fin</label>
+                            {{ form.fecha_fin }}
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Crear Periodo</button>
+                        <a href="{% url 'nomina:periodo_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-cash-coin"></i> Gastos</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'expense_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nuevo Gasto</a>
+        <a href="{% url 'expense_category_create' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-tags"></i> Nueva Categoria</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Total Gastos</div>
+            <div class="fs-4 fw-bold text-danger">${{ total|floatformat:0 }}</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card p-3">
+            <form method="get" class="row g-2">
+                <div class="col-md-8">
+                    <input type="text" name="search" class="form-control" placeholder="Buscar gastos..." value="{{ search }}">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Buscar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Descripcion</th>
+                        <th>Categoria</th>
+                        <th>Monto</th>
+                        <th>Metodo Pago</th>
+                        <th>Referencia</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for e in expenses %}
+                <tr>
+                    <td>{{ e.date|date:"d/m/Y" }}</td>
+                    <td>{{ e.description }}</td>
+                    <td>{{ e.category.name|default:"-" }}</td>
+                    <td class="fw-bold text-danger">${{ e.amount|floatformat:0 }}</td>
+                    <td>{{ e.get_payment_method_display }}</td>
+                    <td>{{ e.reference|default:"-" }}</td>
+                    <td>
+                        <a href="{% url 'expense_edit' e.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{% url 'expense_delete' e.pk %}" class="d-inline" onsubmit="return confirm('Eliminar gasto?')">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin gastos registrados</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

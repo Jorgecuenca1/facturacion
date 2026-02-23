@@ -1,0 +1,174 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Nomina - Dashboard{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-people-fill"></i> Recursos Humanos y Nomina</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'nomina:empleado_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> Nuevo Empleado</a>
+        <a href="{% url 'nomina:periodo_create' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-plus"></i> Nuevo Periodo</a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Empleados Activos</div>
+                    <div class="fs-4 fw-bold text-primary">{{ total_empleados }}</div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Periodo Actual</div>
+                    <div class="fs-6 fw-bold text-success">{{ periodo_actual.nombre|default:"Sin periodo" }}</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-calendar-check"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Nominas Pendientes</div>
+                    <div class="fs-4 fw-bold text-warning">{{ nominas_pendientes }}</div>
+                </div>
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-clock-history"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Total Nomina Mes</div>
+                    <div class="fs-4 fw-bold text-info">${{ total_nomina_mes|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-cash-stack"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick access -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2 col-4">
+        <a href="{% url 'nomina:empleado_list' %}" class="card p-3 text-center text-decoration-none">
+            <i class="bi bi-people fs-3 text-primary"></i>
+            <div class="small mt-1">Empleados</div>
+        </a>
+    </div>
+    <div class="col-md-2 col-4">
+        <a href="{% url 'nomina:periodo_list' %}" class="card p-3 text-center text-decoration-none">
+            <i class="bi bi-calendar3 fs-3 text-success"></i>
+            <div class="small mt-1">Periodos</div>
+        </a>
+    </div>
+    <div class="col-md-2 col-4">
+        <a href="{% url 'nomina:nomina_list' %}" class="card p-3 text-center text-decoration-none">
+            <i class="bi bi-file-earmark-spreadsheet fs-3 text-info"></i>
+            <div class="small mt-1">Nominas</div>
+        </a>
+    </div>
+    <div class="col-md-2 col-4">
+        <a href="{% url 'nomina:concepto_list' %}" class="card p-3 text-center text-decoration-none">
+            <i class="bi bi-list-check fs-3 text-warning"></i>
+            <div class="small mt-1">Conceptos</div>
+        </a>
+    </div>
+    <div class="col-md-2 col-4">
+        <a href="{% url 'nomina:tipo_empleado_list' %}" class="card p-3 text-center text-decoration-none">
+            <i class="bi bi-diagram-3 fs-3 text-secondary"></i>
+            <div class="small mt-1">Tipos Empleado</div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Nominas recientes -->
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Nominas Recientes</h6>
+                <a href="{% url 'nomina:nomina_list' %}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Periodo</th>
+                                <th>Neto</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for n in nominas_recientes %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'nomina:nomina_detail' n.pk %}" class="text-decoration-none">
+                                        {{ n.empleado.nombre_completo }}
+                                    </a>
+                                </td>
+                                <td class="text-muted small">{{ n.periodo.nombre }}</td>
+                                <td class="fw-bold">${{ n.neto_pagar|floatformat:0 }}</td>
+                                <td>
+                                    {% if n.estado == 'borrador' %}
+                                        <span class="badge bg-secondary">Borrador</span>
+                                    {% elif n.estado == 'calculada' %}
+                                        <span class="badge bg-info">Calculada</span>
+                                    {% elif n.estado == 'aprobada' %}
+                                        <span class="badge bg-warning text-dark">Aprobada</span>
+                                    {% elif n.estado == 'pagada' %}
+                                        <span class="badge bg-success">Pagada</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">Sin nominas generadas</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empleados recientes -->
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold">Empleados Recientes</h6>
+                <a href="{% url 'nomina:empleado_list' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                {% for emp in empleados_recientes %}
+                    <a href="{% url 'nomina:empleado_detail' emp.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">{{ emp.nombre_completo }}</div>
+                                <small class="text-muted">{{ emp.cargo }} | {{ emp.get_tipo_documento_display }}: {{ emp.numero_documento }}</small>
+                            </div>
+                            <span class="badge bg-primary bg-opacity-10 text-primary">${{ emp.salario_base|floatformat:0 }}</span>
+                        </div>
+                    </a>
+                {% empty %}
+                    <div class="list-group-item text-center text-muted py-4">Sin empleados registrados</div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

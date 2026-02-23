@@ -1,0 +1,149 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Compras - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card-compras { border-left: 4px solid #8b5cf6; }
+    .stat-card-compras .stat-icon { background: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
+    .stat-card-recepciones { border-left: 4px solid #10b981; }
+    .stat-card-recepciones .stat-icon { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+    .stat-card-total { border-left: 4px solid #f59e0b; }
+    .stat-card-total .stat-icon { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Modulo de Compras</h4>
+        <p class="text-muted mb-0">Panel de control de ordenes de compra y recepciones</p>
+    </div>
+    <a href="{% url 'compras:orden_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nueva Orden de Compra
+    </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card stat-card-compras">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon me-3">
+                    <i class="bi bi-clipboard-check"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Ordenes Pendientes</div>
+                    <div class="fw-bold fs-4">{{ ordenes_pendientes }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card stat-card-recepciones">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon me-3">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Recepciones del Mes</div>
+                    <div class="fw-bold fs-4">{{ recepciones_mes }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card stat-card-total">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon me-3">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Total Compras del Mes</div>
+                    <div class="fw-bold fs-4">${{ total_compras_mes|floatformat:0 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Links -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-2">
+        <a href="{% url 'compras:orden_list' %}" class="btn btn-outline-primary w-100">
+            <i class="bi bi-list-ul"></i> Ordenes de Compra
+        </a>
+    </div>
+    <div class="col-md-3 mb-2">
+        <a href="{% url 'compras:orden_create' %}" class="btn btn-outline-success w-100">
+            <i class="bi bi-plus-circle"></i> Nueva Orden
+        </a>
+    </div>
+    <div class="col-md-3 mb-2">
+        <a href="{% url 'compras:recepcion_list' %}" class="btn btn-outline-info w-100">
+            <i class="bi bi-inbox"></i> Recepciones
+        </a>
+    </div>
+    <div class="col-md-3 mb-2">
+        <a href="{% url 'supplier_list' %}" class="btn btn-outline-secondary w-100">
+            <i class="bi bi-truck"></i> Proveedores
+        </a>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-clock-history"></i> Ordenes Recientes</h6>
+        <a href="{% url 'compras:orden_list' %}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Numero</th>
+                        <th>Proveedor</th>
+                        <th>Fecha</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for orden in ordenes_recientes %}
+                    <tr>
+                        <td><strong>{{ orden.numero }}</strong></td>
+                        <td>{{ orden.proveedor.name }}</td>
+                        <td>{{ orden.fecha|date:"d/m/Y" }}</td>
+                        <td>${{ orden.total|floatformat:0 }}</td>
+                        <td>
+                            {% if orden.estado == 'borrador' %}
+                                <span class="badge bg-secondary">Borrador</span>
+                            {% elif orden.estado == 'enviada' %}
+                                <span class="badge bg-primary">Enviada</span>
+                            {% elif orden.estado == 'parcial' %}
+                                <span class="badge bg-warning text-dark">Parcial</span>
+                            {% elif orden.estado == 'recibida' %}
+                                <span class="badge bg-success">Recibida</span>
+                            {% elif orden.estado == 'cancelada' %}
+                                <span class="badge bg-danger">Cancelada</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'compras:orden_detail' orden.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No hay ordenes de compra registradas</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

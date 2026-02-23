@@ -1,0 +1,178 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Asiento {{ asiento.numero }} - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h5 class="mb-0 fw-bold"><i class="bi bi-journal-text"></i> Asiento {{ asiento.numero }}</h5>
+        <small class="text-muted">{{ asiento.tipo_diario.nombre }} | {{ asiento.fecha|date:"d/m/Y" }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        {% if asiento.estado == 'borrador' and asiento.esta_balanceado %}
+        <form method="post" action="{% url 'contabilidad:asiento_contabilizar' asiento.pk %}" class="d-inline" onsubmit="return confirm('Desea contabilizar este asiento?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-circle"></i> Contabilizar</button>
+        </form>
+        {% endif %}
+        <a href="{% url 'contabilidad:asiento_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Info -->
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">Informacion del Asiento</h6>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="text-muted small">Numero</div>
+                        <div class="fw-bold">{{ asiento.numero }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Tipo Diario</div>
+                        <div class="fw-bold">{{ asiento.tipo_diario.nombre }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Fecha</div>
+                        <div class="fw-bold">{{ asiento.fecha|date:"d/m/Y" }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Estado</div>
+                        <div>
+                            {% if asiento.estado == 'contabilizado' %}
+                            <span class="badge bg-success">Contabilizado</span>
+                            {% elif asiento.estado == 'borrador' %}
+                            <span class="badge bg-warning text-dark">Borrador</span>
+                            {% elif asiento.estado == 'anulado' %}
+                            <span class="badge bg-danger">Anulado</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="text-muted small">Descripcion</div>
+                        <div>{{ asiento.descripcion }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Referencia</div>
+                        <div>{{ asiento.referencia|default:"-" }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted small">Creado por</div>
+                        <div>{{ asiento.created_by.username|default:"-" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lines Table -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">Lineas del Asiento</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Cuenta</th>
+                                <th>Descripcion</th>
+                                <th class="text-end">Debito</th>
+                                <th class="text-end">Credito</th>
+                                <th>Tercero</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for linea in lineas %}
+                        <tr>
+                            <td>{{ linea.numero_linea }}</td>
+                            <td>
+                                <strong>{{ linea.cuenta.codigo }}</strong>
+                                <br><small class="text-muted">{{ linea.cuenta.nombre }}</small>
+                            </td>
+                            <td>{{ linea.descripcion|default:"-" }}</td>
+                            <td class="text-end">
+                                {% if linea.debito > 0 %}
+                                <span class="fw-bold">${{ linea.debito|floatformat:2 }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if linea.credito > 0 %}
+                                <span class="fw-bold">${{ linea.credito|floatformat:2 }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>{{ linea.tercero|default:"-" }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold">TOTALES:</td>
+                                <td class="text-end fw-bold">${{ asiento.total_debito|floatformat:2 }}</td>
+                                <td class="text-end fw-bold">${{ asiento.total_credito|floatformat:2 }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">Resumen</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Debito:</span>
+                    <span class="fw-bold">${{ asiento.total_debito|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Credito:</span>
+                    <span class="fw-bold">${{ asiento.total_credito|floatformat:2 }}</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span>Balance:</span>
+                    {% if asiento.esta_balanceado %}
+                    <span class="badge bg-success">Balanceado</span>
+                    {% else %}
+                    <span class="badge bg-danger">Desbalanceado</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if asiento.estado == 'borrador' and not asiento.esta_balanceado %}
+        <div class="alert alert-warning mt-3">
+            <i class="bi bi-exclamation-triangle"></i>
+            <strong>Atencion:</strong> Este asiento no esta balanceado. Los debitos y creditos deben ser iguales para poder contabilizar.
+        </div>
+        {% endif %}
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="text-muted small">Fecha de creacion</div>
+                <div>{{ asiento.created_at|date:"d/m/Y H:i" }}</div>
+                {% if asiento.origen_tipo %}
+                <div class="text-muted small mt-2">Origen</div>
+                <div>{{ asiento.origen_tipo }} #{{ asiento.origen_id }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

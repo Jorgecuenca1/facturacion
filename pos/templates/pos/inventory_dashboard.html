@@ -1,0 +1,112 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-boxes"></i> Panel de Inventario</h5>
+    <a href="{% url 'stock_movement_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nuevo Movimiento</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color:#2563eb;">
+            <div class="text-muted small">Productos Activos</div>
+            <div class="fs-4 fw-bold text-primary">{{ total_products }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color:#f59e0b;">
+            <div class="text-muted small">Stock Bajo</div>
+            <div class="fs-4 fw-bold text-warning">{{ low_stock_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color:#ef4444;">
+            <div class="text-muted small">Sin Stock</div>
+            <div class="fs-4 fw-bold text-danger">{{ out_of_stock_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color:#10b981;">
+            <div class="text-muted small">Valor Inventario (Costo)</div>
+            <div class="fs-4 fw-bold text-success">${{ total_value|floatformat:0 }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <div class="text-muted small">Valor Inventario (Precio Venta)</div>
+            <div class="fs-5 fw-bold">${{ total_sale_value|floatformat:0 }}</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Acciones Rapidas</h6>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'stock_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-clipboard-data"></i> Ver Stock</a>
+                <a href="{% url 'stock_movement_create' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-plus"></i> Entrada/Salida</a>
+                <a href="{% url 'supplier_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-truck"></i> Proveedores</a>
+                <a href="{% url 'category_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-tags"></i> Categorias</a>
+                <a href="{% url 'warehouse_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-building"></i> Bodegas</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if low_stock %}
+<div class="card mb-4">
+    <div class="card-body">
+        <h6 class="fw-bold text-warning"><i class="bi bi-exclamation-triangle"></i> Productos con Stock Bajo</h6>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Codigo</th><th>Producto</th><th>Stock</th><th>Minimo</th><th>Accion</th></tr></thead>
+                <tbody>
+                {% for p in low_stock %}
+                <tr>
+                    <td><code>{{ p.code_reference }}</code></td>
+                    <td>{{ p.name }}</td>
+                    <td><span class="badge {% if p.stock_quantity <= 0 %}bg-danger{% else %}bg-warning{% endif %}">{{ p.stock_quantity }}</span></td>
+                    <td>{{ p.min_stock }}</td>
+                    <td><a href="{% url 'stock_movement_create' %}" class="btn btn-sm btn-outline-success">Reabastecer</a></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-arrow-left-right"></i> Movimientos Recientes</h6>
+            <a href="{% url 'stock_movement_list' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Bodega</th><th>Referencia</th></tr></thead>
+                <tbody>
+                {% for m in recent_movements %}
+                <tr>
+                    <td>{{ m.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>{{ m.product.name }}</td>
+                    <td>
+                        <span class="badge {% if m.movement_type == 'in' %}bg-success{% elif m.movement_type == 'out' or m.movement_type == 'sale' %}bg-danger{% elif m.movement_type == 'transfer' %}bg-info{% else %}bg-secondary{% endif %}">
+                            {{ m.get_movement_type_display }}
+                        </span>
+                    </td>
+                    <td>{{ m.quantity }}</td>
+                    <td>{{ m.warehouse.name }}</td>
+                    <td>{{ m.reference }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted text-center">Sin movimientos</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

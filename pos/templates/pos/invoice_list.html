@@ -1,0 +1,98 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Facturas - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0">Facturas</h4>
+    <a href="{% url 'invoice_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Nueva Factura</a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">Buscar</label>
+                <input type="text" name="search" class="form-control" placeholder="Nombre cliente, N° factura, referencia..." value="{{ search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select name="status" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="validated" {% if status == 'validated' %}selected{% endif %}>Validada</option>
+                    <option value="local" {% if status == 'local' %}selected{% endif %}>Local (sin electronica)</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pendiente</option>
+                    <option value="error" {% if status == 'error' %}selected{% endif %}>Error</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>N° Factura</th>
+                        <th>Referencia</th>
+                        <th>Cliente</th>
+                        <th>Tipo</th>
+                        <th>Método Pago</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                    <tr>
+                        <td><strong>{{ invoice.factus_number|default:"-" }}</strong></td>
+                        <td><small class="text-muted">{{ invoice.reference_code }}</small></td>
+                        <td>{{ invoice.customer.names|default:"Sin cliente" }}</td>
+                        <td>
+                            {% if invoice.is_electronic %}
+                            <span class="badge bg-primary"><i class="bi bi-lightning-charge"></i> Electronica</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Normal</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ invoice.get_payment_method_code_display }}</td>
+                        <td><strong>${{ invoice.total|floatformat:0 }}</strong></td>
+                        <td>
+                            <span class="badge {% if invoice.status == 'validated' %}badge-validated{% elif invoice.status == 'local' %}bg-info{% elif invoice.status == 'pending' %}badge-pending{% else %}badge-error{% endif %}">
+                                {{ invoice.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ invoice.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'invoice_detail' invoice.pk %}" class="btn btn-outline-primary" title="Ver"><i class="bi bi-eye"></i></a>
+                                {% if invoice.factus_response %}
+                                <a href="{% url 'invoice_print' invoice.pk %}" class="btn btn-outline-success" title="Imprimir" target="_blank"><i class="bi bi-printer"></i></a>
+                                {% endif %}
+                                {% if invoice.factus_number %}
+                                <a href="{% url 'invoice_download_pdf' invoice.pk %}" class="btn btn-outline-danger" title="Descargar PDF" target="_blank"><i class="bi bi-file-pdf"></i></a>
+                                <a href="{% url 'invoice_download_xml' invoice.pk %}" class="btn btn-outline-info" title="Descargar XML"><i class="bi bi-filetype-xml"></i></a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">No se encontraron facturas</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

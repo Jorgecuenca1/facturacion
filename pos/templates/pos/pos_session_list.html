@@ -1,0 +1,64 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-cash-stack"></i> Sesiones de Caja</h5>
+    <a href="{% url 'pos_session_open' %}" class="btn btn-primary btn-sm"><i class="bi bi-unlock"></i> Abrir Sesion</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Punto</th>
+                        <th>Cajero</th>
+                        <th>Apertura</th>
+                        <th>Ventas</th>
+                        <th>Efectivo</th>
+                        <th>Cierre</th>
+                        <th>Diferencia</th>
+                        <th>Facturas</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td class="fw-bold">{{ s.station.name }}</td>
+                    <td>{{ s.user.username }}</td>
+                    <td>${{ s.opening_amount|floatformat:0 }}</td>
+                    <td class="fw-bold text-success">${{ s.total_sales|floatformat:0 }}</td>
+                    <td>${{ s.total_cash_sales|floatformat:0 }}</td>
+                    <td>{% if s.closing_amount is not None %}${{ s.closing_amount|floatformat:0 }}{% else %}-{% endif %}</td>
+                    <td>
+                        {% if s.status == 'closed' %}
+                            <span class="{% if s.difference < 0 %}text-danger{% elif s.difference > 0 %}text-warning{% else %}text-success{% endif %} fw-bold">
+                                ${{ s.difference|floatformat:0 }}
+                            </span>
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>{{ s.invoices_count }}</td>
+                    <td>
+                        {% if s.status == 'open' %}<span class="badge bg-success">Abierta</span>
+                        {% else %}<span class="badge bg-secondary">Cerrada</span>{% endif %}
+                    </td>
+                    <td>{{ s.opened_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if s.status == 'open' %}
+                        <a href="{% url 'pos_session_close' s.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-lock"></i> Cerrar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="11" class="text-center text-muted py-4">Sin sesiones</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Asientos Contables - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-journal-text"></i> Asientos Contables</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'contabilidad:asiento_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nuevo Asiento</a>
+        <a href="{% url 'contabilidad:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Estado</label>
+                <select name="estado" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="borrador" {% if estado == 'borrador' %}selected{% endif %}>Borrador</option>
+                    <option value="contabilizado" {% if estado == 'contabilizado' %}selected{% endif %}>Contabilizado</option>
+                    <option value="anulado" {% if estado == 'anulado' %}selected{% endif %}>Anulado</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha desde</label>
+                <input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha hasta</label>
+                <input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-filter"></i> Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Numero</th>
+                        <th>Fecha</th>
+                        <th>Tipo Diario</th>
+                        <th>Descripcion</th>
+                        <th class="text-end">Debito</th>
+                        <th class="text-end">Credito</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for asiento in asientos %}
+                <tr>
+                    <td>
+                        <a href="{% url 'contabilidad:asiento_detail' asiento.pk %}" class="text-decoration-none fw-semibold">
+                            {{ asiento.numero }}
+                        </a>
+                    </td>
+                    <td>{{ asiento.fecha|date:"d/m/Y" }}</td>
+                    <td>{{ asiento.tipo_diario.nombre }}</td>
+                    <td>{{ asiento.descripcion|truncatechars:60 }}</td>
+                    <td class="text-end">${{ asiento.total_debito|floatformat:2 }}</td>
+                    <td class="text-end">${{ asiento.total_credito|floatformat:2 }}</td>
+                    <td>
+                        {% if asiento.estado == 'contabilizado' %}
+                        <span class="badge bg-success">Contabilizado</span>
+                        {% elif asiento.estado == 'borrador' %}
+                        <span class="badge bg-warning text-dark">Borrador</span>
+                        {% elif asiento.estado == 'anulado' %}
+                        <span class="badge bg-danger">Anulado</span>
+                        {% endif %}
+                        {% if not asiento.esta_balanceado %}
+                        <span class="badge bg-danger">Desbalanceado</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'contabilidad:asiento_detail' asiento.pk %}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        <i class="bi bi-journal-x fs-3 d-block mb-2"></i>
+                        No se encontraron asientos contables
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

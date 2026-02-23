@@ -1,0 +1,109 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Generar Nomina - {{ periodo.nombre }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-gear"></i> Generar Nomina</h5>
+    <a href="{% url 'nomina:periodo_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver a Periodos</a>
+</div>
+
+<!-- Info del periodo -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <small class="text-muted">Periodo</small>
+                <div class="fw-bold fs-5">{{ periodo.nombre }}</div>
+            </div>
+            <div class="col-md-2">
+                <small class="text-muted">Tipo</small>
+                <div class="fw-semibold">{{ periodo.get_tipo_display }}</div>
+            </div>
+            <div class="col-md-2">
+                <small class="text-muted">Fecha Inicio</small>
+                <div>{{ periodo.fecha_inicio|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-md-2">
+                <small class="text-muted">Fecha Fin</small>
+                <div>{{ periodo.fecha_fin|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">Ya procesados</small>
+                <div>
+                    <span class="badge bg-info">{{ empleados_con_nomina_count }} empleados</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if empleados_pendientes %}
+<div class="card mb-3">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-people"></i> Empleados a Procesar ({{ empleados_pendientes|length }})</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Documento</th>
+                        <th>Cargo</th>
+                        <th>Tipo Contrato</th>
+                        <th>Salario Base</th>
+                        <th>Seg. Social</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for emp in empleados_pendientes %}
+                    <tr>
+                        <td class="fw-semibold">{{ emp.nombre_completo }}</td>
+                        <td>{{ emp.get_tipo_documento_display }}: {{ emp.numero_documento }}</td>
+                        <td>{{ emp.cargo }}</td>
+                        <td>{{ emp.get_tipo_contrato_display }}</td>
+                        <td class="fw-bold">${{ emp.salario_base|floatformat:0 }}</td>
+                        <td>
+                            {% if emp.tipo_empleado.aplica_seguridad_social %}
+                                <span class="badge bg-success">Si</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="alert alert-warning mb-3">
+            <i class="bi bi-exclamation-triangle"></i>
+            Se generaran <strong>{{ empleados_pendientes|length }} nominas</strong> para el periodo <strong>{{ periodo.nombre }}</strong>.
+            Se aplicaran los conceptos obligatorios (Salario, Salud 4%, Pension 4%) y aportes patronales automaticamente.
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Confirma generar {{ empleados_pendientes|length }} nominas?')">
+                <i class="bi bi-gear"></i> Confirmar y Generar Nominas
+            </button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle fs-1 text-success"></i>
+        <h5 class="mt-3">Todos los empleados ya tienen nomina en este periodo</h5>
+        <p class="text-muted">No hay empleados pendientes por procesar.</p>
+        <a href="{% url 'nomina:nomina_list_periodo' periodo.pk %}" class="btn btn-primary">
+            <i class="bi bi-eye"></i> Ver Nominas del Periodo
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

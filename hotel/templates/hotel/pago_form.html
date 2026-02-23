@@ -1,0 +1,62 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Registrar Pago - {{ hospedaje.numero_hospedaje }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-cash"></i> Registrar Pago</h5>
+    <a href="{% url 'hotel:hospedaje_detail' hospedaje.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-body text-center">
+                <div class="text-muted small">Saldo Pendiente</div>
+                {% if hospedaje.saldo_pendiente > 0 %}
+                <div class="fs-3 fw-bold text-danger">${{ hospedaje.saldo_pendiente|floatformat:0 }}</div>
+                {% else %}
+                <div class="fs-3 fw-bold text-success">$0 - Pagado</div>
+                {% endif %}
+                <div class="text-muted small">
+                    Hospedaje: ${{ hospedaje.precio_total|floatformat:0 }} |
+                    Consumos: ${{ hospedaje.total_consumos|floatformat:0 }} |
+                    Pagado: ${{ hospedaje.total_pagos|floatformat:0 }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">Pago para Hospedaje {{ hospedaje.numero_hospedaje }}</h6>
+                    <span class="badge bg-info">Hab. {{ hospedaje.habitacion.numero }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Monto</label>
+                            {{ form.monto }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Metodo de Pago</label>
+                            {{ form.metodo_pago }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Referencia (opcional)</label>
+                            {{ form.referencia }}
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Registrar Pago</button>
+                        <a href="{% url 'hotel:hospedaje_detail' hospedaje.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

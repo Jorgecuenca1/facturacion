@@ -1,0 +1,254 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Hospedaje {{ hospedaje.numero_hospedaje }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-door-open"></i> Hospedaje {{ hospedaje.numero_hospedaje }}</h5>
+    <a href="{% url 'hotel:hospedaje_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row g-3">
+    <!-- Main info -->
+    <div class="col-md-8">
+        <!-- Stay Info Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">Informacion del Hospedaje</h6>
+                    {% if hospedaje.estado == 'en_curso' %}
+                    <span class="badge bg-info fs-6">En Curso</span>
+                    {% else %}
+                    <span class="badge bg-secondary fs-6">Finalizada</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Huesped</small>
+                        <strong>{{ hospedaje.huesped.nombre }}</strong>
+                        <div class="text-muted small">{{ hospedaje.huesped.get_tipo_documento_display }}: {{ hospedaje.huesped.documento }}</div>
+                        {% if hospedaje.huesped.telefono %}
+                        <div class="text-muted small"><i class="bi bi-telephone"></i> {{ hospedaje.huesped.telefono }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Habitacion</small>
+                        <strong>Hab. {{ hospedaje.habitacion.numero }}</strong> - {{ hospedaje.habitacion.tipo.nombre }}
+                        <div class="text-muted small">Piso {{ hospedaje.habitacion.piso }} | ${{ hospedaje.habitacion.tipo.precio_por_noche|floatformat:0 }}/noche</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Check-in</small>
+                        <strong>{{ hospedaje.fecha_checkin|date:"d/m/Y H:i" }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Check-out</small>
+                        <strong>{{ hospedaje.fecha_checkout|date:"d/m/Y H:i"|default:"Pendiente" }}</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Reserva</small>
+                        {% if hospedaje.reserva %}
+                        <a href="{% url 'hotel:reserva_detail' hospedaje.reserva.pk %}">{{ hospedaje.reserva.numero_reserva }}</a>
+                        {% else %}
+                        <span class="text-muted">Sin reserva</span>
+                        {% endif %}
+                    </div>
+                    {% if hospedaje.observaciones %}
+                    <div class="col-12">
+                        <small class="text-muted d-block">Observaciones</small>
+                        <span>{{ hospedaje.observaciones }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Consumos Table -->
+        <div class="card mb-3">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-cart3"></i> Consumos</h6>
+                    {% if hospedaje.estado == 'en_curso' %}
+                    <a href="{% url 'hotel:hospedaje_consumo_add' hospedaje.pk %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-plus"></i> Agregar Consumo
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cantidad</th>
+                                <th>Precio Unit.</th>
+                                <th>Subtotal</th>
+                                <th>Fecha</th>
+                                <th>Registrado por</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for c in consumos %}
+                        <tr>
+                            <td>{{ c.producto.name }}</td>
+                            <td>{{ c.cantidad }}</td>
+                            <td>${{ c.precio_unitario|floatformat:0 }}</td>
+                            <td class="fw-bold">${{ c.subtotal|floatformat:0 }}</td>
+                            <td>{{ c.fecha|date:"d/m/Y H:i" }}</td>
+                            <td>{{ c.registrado_por.username|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-3">Sin consumos registrados</td></tr>
+                        {% endfor %}
+                        </tbody>
+                        {% if consumos %}
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold">Total Consumos:</td>
+                                <td class="fw-bold">${{ hospedaje.total_consumos|floatformat:0 }}</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagos Table -->
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-cash-stack"></i> Pagos</h6>
+                    {% if hospedaje.estado == 'en_curso' %}
+                    <a href="{% url 'hotel:hospedaje_pago_add' hospedaje.pk %}" class="btn btn-sm btn-success">
+                        <i class="bi bi-plus"></i> Registrar Pago
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Monto</th>
+                                <th>Metodo</th>
+                                <th>Referencia</th>
+                                <th>Fecha</th>
+                                <th>Registrado por</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for p in pagos %}
+                        <tr>
+                            <td class="fw-bold text-success">${{ p.monto|floatformat:0 }}</td>
+                            <td>{{ p.get_metodo_pago_display }}</td>
+                            <td>{{ p.referencia|default:"-" }}</td>
+                            <td>{{ p.fecha|date:"d/m/Y H:i" }}</td>
+                            <td>{{ p.registrado_por.username|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Sin pagos registrados</td></tr>
+                        {% endfor %}
+                        </tbody>
+                        {% if pagos %}
+                        <tfoot class="table-light">
+                            <tr>
+                                <td class="fw-bold">${{ hospedaje.total_pagos|floatformat:0 }}</td>
+                                <td colspan="4" class="fw-bold">Total Pagos</td>
+                            </tr>
+                        </tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <!-- Resumen financiero -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3"><i class="bi bi-calculator"></i> Resumen Financiero</h6>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Hospedaje:</span>
+                    <strong>${{ hospedaje.precio_total|floatformat:0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Consumos:</span>
+                    <strong>${{ hospedaje.total_consumos|floatformat:0 }}</strong>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="fw-bold">Total a pagar:</span>
+                    <strong class="text-primary fs-5">${{ hospedaje.precio_total|add:hospedaje.total_consumos|floatformat:0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Pagado:</span>
+                    <strong class="text-success">${{ hospedaje.total_pagos|floatformat:0 }}</strong>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Saldo pendiente:</span>
+                    {% if hospedaje.saldo_pendiente > 0 %}
+                    <strong class="text-danger fs-5">${{ hospedaje.saldo_pendiente|floatformat:0 }}</strong>
+                    {% else %}
+                    <strong class="text-success fs-5">$0</strong>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Checkout -->
+        {% if hospedaje.estado == 'en_curso' %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Check-out</h6>
+                {% if hospedaje.saldo_pendiente > 0 %}
+                <div class="alert alert-warning small mb-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Hay un saldo pendiente de <strong>${{ hospedaje.saldo_pendiente|floatformat:0 }}</strong>.
+                    Se recomienda registrar los pagos antes del check-out.
+                </div>
+                {% endif %}
+                <form method="post" action="{% url 'hotel:hospedaje_checkout' hospedaje.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger w-100" onclick="return confirm('Realizar check-out? La habitacion pasara a estado de limpieza.')">
+                        <i class="bi bi-box-arrow-right"></i> Realizar Check-out
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        {% if hospedaje.estado == 'en_curso' %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Acciones Rapidas</h6>
+                <div class="d-grid gap-2">
+                    <a href="{% url 'hotel:hospedaje_consumo_add' hospedaje.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-cart-plus"></i> Agregar Consumo
+                    </a>
+                    <a href="{% url 'hotel:hospedaje_pago_add' hospedaje.pk %}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-cash"></i> Registrar Pago
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Meta info -->
+        <div class="card">
+            <div class="card-body">
+                <small class="text-muted d-block">Creado por: {{ hospedaje.created_by.username|default:"Sistema" }}</small>
+                <small class="text-muted d-block">Fecha: {{ hospedaje.created_at|date:"d/m/Y H:i" }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

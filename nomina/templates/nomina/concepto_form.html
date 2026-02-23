@@ -1,0 +1,82 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">{{ title }}</h5>
+    <a href="{% url 'nomina:concepto_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                            <li>{{ field }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Codigo</label>
+                            {{ form.codigo }}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Nombre</label>
+                            {{ form.nombre }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Tipo</label>
+                            {{ form.tipo }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Valor por Defecto</label>
+                            {{ form.valor_defecto }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Porcentaje por Defecto</label>
+                            <div class="input-group">
+                                {{ form.porcentaje_defecto }}
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-2">
+                                {{ form.es_porcentaje }}
+                                <label class="form-check-label fw-semibold">Es Porcentaje</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-2">
+                                {{ form.obligatorio }}
+                                <label class="form-check-label fw-semibold">Obligatorio</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-2">
+                                {{ form.activo }}
+                                <label class="form-check-label fw-semibold">Activo</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                        <a href="{% url 'nomina:concepto_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

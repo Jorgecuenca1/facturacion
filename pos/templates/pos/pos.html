@@ -1,0 +1,479 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Punto de Venta - ProPOS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pos-container { display: flex; gap: 20px; height: calc(100vh - 120px); }
+    .pos-products { flex: 1; overflow-y: auto; }
+    .pos-cart { width: 420px; display: flex; flex-direction: column; }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .product-card {
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+        border-radius: 12px;
+    }
+    .product-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .cart-items { flex: 1; overflow-y: auto; }
+    .cart-item {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+    }
+    .cart-summary {
+        background: #fff;
+        border-top: 2px solid #e5e7eb;
+        padding-top: 15px;
+    }
+    .qty-btn {
+        width: 28px; height: 28px; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem; border-radius: 6px;
+    }
+    .stock-badge { font-size: 0.65rem; }
+    @media (max-width: 992px) {
+        .pos-container { flex-direction: column; height: auto; }
+        .pos-cart { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if is_trial %}
+{% if can_invoice %}
+<div class="alert alert-info py-2 d-flex justify-content-between align-items-center mb-2">
+    <div><i class="bi bi-info-circle"></i> <strong>Prueba:</strong> {{ trial_used }}/{{ trial_limit }} facturas usadas. <a href="{% url 'module_plans' %}" class="alert-link">Adquiere un plan</a> para facturar sin limites.</div>
+</div>
+{% else %}
+<div class="alert alert-danger py-2 mb-2">
+    <i class="bi bi-exclamation-triangle-fill"></i> <strong>Limite alcanzado:</strong> Usaste tus {{ trial_limit }} facturas de prueba.
+    <a href="{% url 'module_plans' %}" class="alert-link fw-bold">Adquiere un plan</a> o
+    <a href="https://wa.me/573001234567?text=Hola%2C%20quiero%20adquirir%20un%20plan%20de%20ProPOS" class="alert-link fw-bold" target="_blank">contactanos</a>.
+</div>
+{% endif %}
+{% endif %}
+<!-- Session bar -->
+{% if open_session %}
+<div class="alert alert-success py-2 d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <i class="bi bi-unlock-fill"></i>
+        <strong>Caja abierta:</strong> {{ open_session.station.name }}
+        | Apertura: ${{ open_session.opening_amount|floatformat:0 }}
+        | Ventas: ${{ open_session.total_sales|floatformat:0 }}
+        | Facturas: {{ open_session.invoices_count }}
+    </div>
+    <a href="{% url 'pos_session_close' open_session.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-lock"></i> Cerrar Caja</a>
+</div>
+{% else %}
+<div class="alert alert-warning py-2 d-flex justify-content-between align-items-center mb-3">
+    <div><i class="bi bi-exclamation-triangle"></i> No tienes una sesion de caja abierta. Puedes facturar sin sesion o abrir una.</div>
+    <a href="{% url 'pos_session_open' %}" class="btn btn-sm btn-primary"><i class="bi bi-unlock"></i> Abrir Caja</a>
+</div>
+{% endif %}
+
+<div class="pos-container">
+    <!-- Panel de Productos -->
+    <div class="pos-products">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <input type="text" id="productSearch" class="form-control" placeholder="Buscar producto por nombre, codigo o barras...">
+            </div>
+            <div class="card-body">
+                <div class="product-grid" id="productGrid">
+                    {% for product in products %}
+                    <div class="card product-card" onclick="addToCart({{ product.id }}, '{{ product.name|escapejs }}', '{{ product.price }}', '{{ product.tax_rate }}', {{ product.stock_quantity }})">
+                        <div class="card-body text-center p-3">
+                            <i class="bi bi-box-seam text-primary" style="font-size: 1.8rem;"></i>
+                            <h6 class="card-title mb-1 mt-1" style="font-size: 0.8rem;">{{ product.name }}</h6>
+                            <p class="text-muted small mb-1">{{ product.code_reference }}</p>
+                            <p class="fw-bold text-primary mb-0">${{ product.price|floatformat:0 }}</p>
+                            <div>
+                                <span class="badge stock-badge {% if product.stock_quantity <= 0 %}bg-danger{% elif product.stock_quantity <= product.min_stock %}bg-warning{% else %}bg-success{% endif %}">
+                                    Stock: {{ product.stock_quantity }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if not products %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-box-seam" style="font-size: 3rem;"></i>
+                    <p class="mt-2">No hay productos. <a href="{% url 'product_create' %}">Crear producto</a></p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel del Carrito -->
+    <div class="pos-cart">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-2"><i class="bi bi-cart3"></i> Carrito de Venta</h5>
+                <div class="input-group input-group-sm">
+                    <select id="customerSelect" class="form-select">
+                        <option value="">-- Seleccionar Cliente --</option>
+                        {% for customer in customers %}
+                        <option value="{{ customer.id }}">{{ customer.names }} ({{ customer.identification }})</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#quickCustomerModal">
+                        <i class="bi bi-person-plus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body cart-items p-3" id="cartItems">
+                <div id="emptyCart" class="text-center text-muted py-5">
+                    <i class="bi bi-cart-x" style="font-size: 3rem;"></i>
+                    <p class="mt-2">Carrito vacio</p>
+                    <small>Haz clic en un producto para agregarlo</small>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white cart-summary">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Subtotal:</span>
+                    <span id="cartSubtotal">$0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">IVA:</span>
+                    <span id="cartTax">$0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Descuento:</span>
+                    <span id="cartDiscount">$0</span>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between mb-3">
+                    <strong style="font-size: 1.2rem;">TOTAL:</strong>
+                    <strong style="font-size: 1.2rem; color: var(--primary);" id="cartTotal">$0</strong>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <select id="paymentForm" class="form-select form-select-sm">
+                            <option value="1">Contado</option>
+                            <option value="2">Credito</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <select id="paymentMethod" class="form-select form-select-sm">
+                            <option value="10">Efectivo</option>
+                            <option value="48">Tarjeta Credito</option>
+                            <option value="49">Tarjeta Debito</option>
+                            <option value="47">Transferencia</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkElectronic" checked>
+                            <label class="form-check-label small" for="chkElectronic">
+                                <i class="bi bi-lightning-charge"></i> F. Electronica
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkIncludeCustomer" checked>
+                            <label class="form-check-label small" for="chkIncludeCustomer">
+                                <i class="bi bi-person"></i> Info Cliente
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100 py-2" onclick="processInvoice()" id="btnInvoice">
+                    <i class="bi bi-receipt"></i> <strong>FACTURAR</strong>
+                </button>
+                <button class="btn btn-outline-danger w-100 mt-2" onclick="clearCart()">
+                    <i class="bi bi-trash"></i> Limpiar Carrito
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cliente Rapido -->
+<div class="modal fade" id="quickCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nuevo Cliente Rapido</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Tipo de Documento</label>
+                    <select id="qcDocType" class="form-select">
+                        <option value="3">Cedula ciudadania</option>
+                        <option value="6">NIT</option>
+                        <option value="7">Pasaporte</option>
+                        <option value="5">Cedula de extranjeria</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Numero de Identificacion *</label>
+                    <input type="text" id="qcIdentification" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nombres *</label>
+                    <input type="text" id="qcNames" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Correo Electronico</label>
+                    <input type="email" id="qcEmail" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Telefono</label>
+                    <input type="text" id="qcPhone" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Direccion</label>
+                    <input type="text" id="qcAddress" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="createQuickCustomer()">Crear Cliente</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Factura Exitosa -->
+<div class="modal fade" id="invoiceSuccessModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center p-4">
+            <div class="mb-3">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+            </div>
+            <h4>Factura Creada</h4>
+            <p class="text-muted" id="successMessage"></p>
+            <p style="font-size: 1.5rem; font-weight: 700; color: var(--primary);" id="successTotal"></p>
+            <div class="d-flex gap-2 justify-content-center mt-3">
+                <a href="#" id="successPrintLink" class="btn btn-success" target="_blank"><i class="bi bi-printer"></i> Imprimir</a>
+                <a href="#" id="successViewLink" class="btn btn-primary">Ver Detalle</a>
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal" onclick="clearCart()">Nueva Venta</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let cart = [];
+    const sessionId = {{ open_session.id|default:"null" }};
+
+    function addToCart(productId, name, price, taxRate, stock) {
+        const existing = cart.find(item => item.product_id === productId);
+        if (existing) {
+            existing.quantity++;
+        } else {
+            cart.push({
+                product_id: productId,
+                name: name,
+                price: parseFloat(price),
+                tax_rate: parseFloat(taxRate),
+                quantity: 1,
+                discount_rate: 0,
+                stock: stock,
+            });
+        }
+        renderCart();
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    function updateQuantity(index, delta) {
+        cart[index].quantity += delta;
+        if (cart[index].quantity < 1) cart[index].quantity = 1;
+        renderCart();
+    }
+
+    function updateDiscount(index, value) {
+        cart[index].discount_rate = parseFloat(value) || 0;
+        renderCart();
+    }
+
+    function clearCart() {
+        cart = [];
+        renderCart();
+    }
+
+    function renderCart() {
+        const container = document.getElementById('cartItems');
+        const emptyMsg = document.getElementById('emptyCart');
+
+        if (cart.length === 0) {
+            container.innerHTML = '';
+            container.appendChild(emptyMsg);
+            emptyMsg.style.display = 'block';
+            updateTotals(0, 0, 0);
+            return;
+        }
+
+        let html = '';
+        let subtotal = 0, taxTotal = 0, discountTotal = 0;
+
+        cart.forEach((item, index) => {
+            const lineTotal = item.price * item.quantity;
+            const discount = lineTotal * item.discount_rate / 100;
+            const afterDiscount = lineTotal - discount;
+            const taxRateDecimal = item.tax_rate / 100;
+            const base = taxRateDecimal > 0 ? afterDiscount / (1 + taxRateDecimal) : afterDiscount;
+            const tax = afterDiscount - base;
+
+            subtotal += base;
+            taxTotal += tax;
+            discountTotal += discount;
+
+            const stockWarning = item.quantity > item.stock ? '<span class="badge bg-danger stock-badge">Sin stock suficiente</span>' : '';
+
+            html += `
+                <div class="cart-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <strong style="font-size: 0.82rem;">${item.name}</strong> ${stockWarning}
+                            <div class="text-muted small">$${item.price.toLocaleString('es-CO')} x ${item.quantity}</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${index})" style="padding: 2px 6px;">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-outline-secondary qty-btn" onclick="updateQuantity(${index}, -1)">-</button>
+                            <span class="px-2 fw-bold">${item.quantity}</span>
+                            <button class="btn btn-outline-secondary qty-btn" onclick="updateQuantity(${index}, 1)">+</button>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <input type="number" class="form-control form-control-sm" style="width: 55px;" value="${item.discount_rate}" min="0" max="100" onchange="updateDiscount(${index}, this.value)" placeholder="%">
+                            <span class="small text-muted">%</span>
+                        </div>
+                        <strong>$${afterDiscount.toLocaleString('es-CO', {maximumFractionDigits: 0})}</strong>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+        updateTotals(subtotal, taxTotal, discountTotal);
+    }
+
+    function updateTotals(subtotal, tax, discount) {
+        document.getElementById('cartSubtotal').textContent = '$' + Math.round(subtotal).toLocaleString('es-CO');
+        document.getElementById('cartTax').textContent = '$' + Math.round(tax).toLocaleString('es-CO');
+        document.getElementById('cartDiscount').textContent = '$' + Math.round(discount).toLocaleString('es-CO');
+        document.getElementById('cartTotal').textContent = '$' + Math.round(subtotal + tax).toLocaleString('es-CO');
+    }
+
+    async function processInvoice() {
+        const isElectronic = document.getElementById('chkElectronic').checked;
+        const includeCustomer = document.getElementById('chkIncludeCustomer').checked;
+        const customerId = document.getElementById('customerSelect').value;
+
+        if (includeCustomer && !customerId) { alert('Debe seleccionar un cliente'); return; }
+        if (isElectronic && !customerId) { alert('Para factura electronica debe seleccionar un cliente'); return; }
+        if (cart.length === 0) { alert('El carrito esta vacio'); return; }
+
+        const btn = document.getElementById('btnInvoice');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando...';
+
+        try {
+            const payload = {
+                items: cart.map(item => ({
+                    product_id: item.product_id,
+                    quantity: item.quantity,
+                    discount_rate: item.discount_rate,
+                })),
+                payment_form: document.getElementById('paymentForm').value,
+                payment_method_code: document.getElementById('paymentMethod').value,
+                is_electronic: isElectronic,
+                include_customer: includeCustomer,
+            };
+            if (customerId) payload.customer_id = parseInt(customerId);
+            if (sessionId) payload.session_id = sessionId;
+
+            const response = await fetch('{% url "pos_create_invoice" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById('successMessage').textContent = data.message;
+                document.getElementById('successTotal').textContent = '$' + parseFloat(data.total).toLocaleString('es-CO', {maximumFractionDigits: 0});
+                document.getElementById('successViewLink').href = '/facturas/' + data.invoice_id + '/';
+                document.getElementById('successPrintLink').href = '/facturas/' + data.invoice_id + '/imprimir/';
+                new bootstrap.Modal(document.getElementById('invoiceSuccessModal')).show();
+            } else {
+                alert('Error: ' + (data.error || 'Error desconocido'));
+            }
+        } catch (error) {
+            alert('Error de conexion: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-receipt"></i> <strong>FACTURAR</strong>';
+        }
+    }
+
+    async function createQuickCustomer() {
+        const identification = document.getElementById('qcIdentification').value;
+        const names = document.getElementById('qcNames').value;
+        if (!identification || !names) { alert('Identificacion y nombres son obligatorios'); return; }
+
+        try {
+            const response = await fetch('{% url "api_create_quick_customer" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({
+                    identification_document_id: document.getElementById('qcDocType').value,
+                    identification: identification,
+                    names: names,
+                    email: document.getElementById('qcEmail').value,
+                    phone: document.getElementById('qcPhone').value,
+                    address: document.getElementById('qcAddress').value,
+                }),
+            });
+            const data = await response.json();
+            if (data.id) {
+                const select = document.getElementById('customerSelect');
+                const option = new Option(`${data.names} (${data.identification})`, data.id, true, true);
+                select.add(option);
+                bootstrap.Modal.getInstance(document.getElementById('quickCustomerModal')).hide();
+                ['qcIdentification','qcNames','qcEmail','qcPhone','qcAddress'].forEach(id => document.getElementById(id).value = '');
+            } else {
+                alert('Error: ' + (data.error || 'Error al crear cliente'));
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    document.getElementById('productSearch').addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        document.querySelectorAll('.product-card').forEach(card => {
+            card.style.display = card.textContent.toLowerCase().includes(query) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

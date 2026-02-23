@@ -1,0 +1,29 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Desactivar Usuario - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0">Desactivar Usuario</h4>
+    <a href="{% url 'company_users_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="card border-warning">
+    <div class="card-body">
+        <div class="alert alert-warning">
+            <h6 class="fw-bold"><i class="bi bi-exclamation-triangle"></i> Confirmar Desactivacion</h6>
+            <p class="mb-0">Estas a punto de desactivar al usuario <strong>{{ company_user.user.username }}</strong>
+            ({{ company_user.user.get_full_name|default:"Sin nombre" }}).
+            El usuario no podra iniciar sesion hasta que lo reactives.</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger"><i class="bi bi-person-x"></i> Confirmar Desactivacion</button>
+                <a href="{% url 'company_users_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

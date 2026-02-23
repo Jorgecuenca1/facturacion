@@ -1,0 +1,172 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ empleado.nombre_completo }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-person-badge"></i> {{ empleado.nombre_completo }}</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'nomina:empleado_edit' empleado.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil"></i> Editar</a>
+        <a href="{% url 'nomina:empleado_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Perfil del empleado -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-person-fill fs-1 text-primary"></i>
+                </div>
+                <h5 class="fw-bold">{{ empleado.nombre_completo }}</h5>
+                <p class="text-muted mb-1">{{ empleado.cargo }}</p>
+                {% if empleado.departamento %}
+                <p class="text-muted small">{{ empleado.departamento }}</p>
+                {% endif %}
+                {% if empleado.activo %}
+                    <span class="badge bg-success">Activo</span>
+                {% else %}
+                    <span class="badge bg-danger">Inactivo</span>
+                {% endif %}
+            </div>
+            <hr class="my-0">
+            <div class="card-body">
+                <div class="mb-2">
+                    <small class="text-muted">Documento</small>
+                    <div class="fw-semibold">{{ empleado.get_tipo_documento_display }}: {{ empleado.numero_documento }}</div>
+                </div>
+                {% if empleado.email %}
+                <div class="mb-2">
+                    <small class="text-muted">Email</small>
+                    <div>{{ empleado.email }}</div>
+                </div>
+                {% endif %}
+                {% if empleado.telefono %}
+                <div class="mb-2">
+                    <small class="text-muted">Telefono</small>
+                    <div>{{ empleado.telefono }}</div>
+                </div>
+                {% endif %}
+                {% if empleado.direccion %}
+                <div class="mb-2">
+                    <small class="text-muted">Direccion</small>
+                    <div>{{ empleado.direccion }}</div>
+                </div>
+                {% endif %}
+                {% if empleado.fecha_nacimiento %}
+                <div class="mb-2">
+                    <small class="text-muted">Fecha de Nacimiento</small>
+                    <div>{{ empleado.fecha_nacimiento|date:"d/m/Y" }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Info laboral y nominas -->
+    <div class="col-md-8">
+        <!-- Info laboral -->
+        <div class="card mb-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-briefcase"></i> Informacion Laboral</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <small class="text-muted">Tipo de Empleado</small>
+                        <div class="fw-semibold">{{ empleado.tipo_empleado.nombre }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Tipo de Contrato</small>
+                        <div class="fw-semibold">{{ empleado.get_tipo_contrato_display }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Salario Base</small>
+                        <div class="fw-bold text-primary fs-5">${{ empleado.salario_base|floatformat:0 }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Fecha de Ingreso</small>
+                        <div class="fw-semibold">{{ empleado.fecha_ingreso|date:"d/m/Y" }}</div>
+                    </div>
+                    {% if empleado.fecha_retiro %}
+                    <div class="col-md-4">
+                        <small class="text-muted">Fecha de Retiro</small>
+                        <div class="fw-semibold text-danger">{{ empleado.fecha_retiro|date:"d/m/Y" }}</div>
+                    </div>
+                    {% endif %}
+                    <div class="col-md-4">
+                        <small class="text-muted">Seg. Social</small>
+                        <div>
+                            {% if empleado.tipo_empleado.aplica_seguridad_social %}
+                                <span class="badge bg-success">Aplica</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No Aplica</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted">Prestaciones</small>
+                        <div>
+                            {% if empleado.tipo_empleado.aplica_prestaciones %}
+                                <span class="badge bg-success">Aplica</span>
+                            {% else %}
+                                <span class="badge bg-secondary">No Aplica</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de nominas -->
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-file-earmark-spreadsheet"></i> Historial de Nomina</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Periodo</th>
+                                <th>Devengado</th>
+                                <th>Deducciones</th>
+                                <th>Neto</th>
+                                <th>Estado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for n in nominas %}
+                            <tr>
+                                <td>{{ n.periodo.nombre }}</td>
+                                <td class="text-success">${{ n.total_devengado|floatformat:0 }}</td>
+                                <td class="text-danger">${{ n.total_deducciones|floatformat:0 }}</td>
+                                <td class="fw-bold">${{ n.neto_pagar|floatformat:0 }}</td>
+                                <td>
+                                    {% if n.estado == 'borrador' %}
+                                        <span class="badge bg-secondary">Borrador</span>
+                                    {% elif n.estado == 'calculada' %}
+                                        <span class="badge bg-info">Calculada</span>
+                                    {% elif n.estado == 'aprobada' %}
+                                        <span class="badge bg-warning text-dark">Aprobada</span>
+                                    {% elif n.estado == 'pagada' %}
+                                        <span class="badge bg-success">Pagada</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'nomina:nomina_detail' n.pk %}" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i></a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">Sin nominas registradas</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

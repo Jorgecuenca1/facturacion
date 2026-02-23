@@ -1,0 +1,106 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-credit-card"></i> Activar Modulo</h5>
+    <a href="{% url 'module_plans' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <!-- Resumen del modulo -->
+        <div class="card mb-3">
+            <div class="card-body text-center">
+                <i class="bi {{ plan.icon }} text-primary" style="font-size: 3rem;"></i>
+                <h4 class="fw-bold mt-2">{{ plan.name }}</h4>
+                <p class="text-muted">{{ plan.description|default:"Modulo profesional para tu negocio" }}</p>
+                <div class="mt-2">
+                    {% if plan.is_free %}
+                    <span class="fs-3 fw-bold text-success">GRATIS</span>
+                    {% else %}
+                    <span class="fs-3 fw-bold text-primary">${{ plan.monthly_price|floatformat:0 }}</span>
+                    <span class="text-muted">/mes</span>
+                    {% endif %}
+                </div>
+                <div class="mt-2">
+                    <span class="badge bg-info"><i class="bi bi-clock"></i> Duracion: 30 dias</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario de pago -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="fw-bold mb-0"><i class="bi bi-wallet2"></i> Informacion de Pago</h6>
+            </div>
+            <div class="card-body">
+                {% if plan.is_free %}
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i> Este modulo es <strong>gratuito</strong>. Solo confirma para activarlo.
+                </div>
+                {% endif %}
+
+                <form method="post" id="paymentForm">
+                    {% csrf_token %}
+
+                    {% if not plan.is_free %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Metodo de pago <span class="text-danger">*</span></label>
+                        {{ form.payment_method }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Referencia de pago / Comprobante <span class="text-danger">*</span></label>
+                        {{ form.payment_reference }}
+                        <div class="form-text">Ingrese el numero de comprobante, referencia de transferencia o recibo.</div>
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="payment_method" value="other">
+                    <input type="hidden" name="payment_reference" value="GRATIS">
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Notas (opcional)</label>
+                        {{ form.notes }}
+                    </div>
+
+                    {% if not plan.is_free %}
+                    <!-- Resumen de pago -->
+                    <div class="card bg-light mb-3">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>{{ plan.name }} (30 dias)</span>
+                                <span>${{ plan.monthly_price|floatformat:0 }}</span>
+                            </div>
+                            <hr class="my-1">
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span>Total a pagar</span>
+                                <span class="text-primary fs-5">${{ plan.monthly_price|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="alert alert-warning small">
+                        <i class="bi bi-info-circle"></i> <strong>Modo simulacion:</strong> El pago se simula y el modulo se activa inmediatamente. En produccion se integrara con una pasarela de pagos real.
+                    </div>
+
+                    <button type="submit" class="btn {% if plan.is_free %}btn-success{% else %}btn-primary{% endif %} w-100 py-2 fw-semibold" id="btnPay">
+                        <i class="bi bi-{% if plan.is_free %}check-circle{% else %}credit-card{% endif %}"></i>
+                        {% if plan.is_free %}Activar Modulo Gratis{% else %}Pagar ${{ plan.monthly_price|floatformat:0 }} y Activar{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+    var btn = document.getElementById('btnPay');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Procesando pago...';
+});
+</script>
+{% endblock %}
+{% endblock %}

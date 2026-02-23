@@ -1,0 +1,101 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">{{ title }}</h5>
+    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+
+            <h6 class="fw-bold mb-3">Informacion Basica</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Codigo de Referencia *</label>
+                    {{ form.code_reference }}
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Nombre *</label>
+                    {{ form.name }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Codigo de Barras</label>
+                    {{ form.barcode }}
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-3">Precios e Impuestos</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Precio Venta (IVA incl.) *</label>
+                    {{ form.price }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Precio de Costo</label>
+                    {{ form.cost_price }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Tasa de Impuesto</label>
+                    {{ form.tax_rate }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Tributo</label>
+                    {{ form.tribute_id }}
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-3">Inventario</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Categoria</label>
+                    {{ form.category }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Proveedor</label>
+                    {{ form.supplier }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Stock Actual</label>
+                    {{ form.stock_quantity }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Stock Minimo</label>
+                    {{ form.min_stock }}
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-3">Configuracion Factus</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Unidad de Medida ID</label>
+                    {{ form.unit_measure_id }}
+                    <small class="text-muted">70 = Unidad</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Codigo Estandar ID</label>
+                    {{ form.standard_code_id }}
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check mt-4">
+                        {{ form.is_excluded }} <label class="form-check-label">Excluido IVA</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check mt-4">
+                        {{ form.active }} <label class="form-check-label">Activo</label>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

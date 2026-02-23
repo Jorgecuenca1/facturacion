@@ -1,0 +1,170 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Cocina - Restaurante{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cocina-card {
+        border-radius: 12px;
+        border-left: 5px solid #2563eb;
+        transition: transform 0.2s;
+    }
+    .cocina-card:hover { transform: translateY(-2px); }
+    .cocina-item {
+        padding: 8px 12px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .cocina-item:last-child { border-bottom: none; }
+    .cocina-item .item-name { font-weight: 600; }
+    .cocina-item .item-qty { font-size: 0.85rem; color: #6b7280; }
+    .btn-estado {
+        border-radius: 20px;
+        font-size: 0.75rem;
+        padding: 4px 12px;
+    }
+    .orden-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background: #f8fafc;
+        border-radius: 12px 12px 0 0;
+    }
+    .orden-time {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+    .auto-refresh-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background: #10b981;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.3; }
+        100% { opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-fire"></i> Vista de Cocina</h4>
+        <small class="text-muted">Items pendientes y en preparacion</small>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="auto-refresh-indicator">
+            <div class="pulse-dot"></div>
+            <span>Auto-refresco cada 30s</span>
+        </div>
+        <a href="{% url 'restaurante:dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% for info in ordenes_cocina %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card cocina-card">
+            <div class="orden-header">
+                <div>
+                    <strong>{{ info.orden.numero_orden }}</strong>
+                    {% if info.orden.mesa %}
+                    <span class="badge bg-primary ms-1">Mesa {{ info.orden.mesa.numero }}</span>
+                    {% endif %}
+                </div>
+                <div class="orden-time">
+                    <i class="bi bi-clock"></i> {{ info.orden.created_at|date:"H:i" }}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% for detalle in info.detalles %}
+                <div class="cocina-item" id="item-{{ detalle.id }}">
+                    <div>
+                        <span class="item-name">{{ detalle.item_menu.nombre }}</span>
+                        <span class="item-qty">x{{ detalle.cantidad }}</span>
+                        {% if detalle.notas %}
+                        <br><small class="text-danger fst-italic"><i class="bi bi-chat-text"></i> {{ detalle.notas }}</small>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if detalle.estado == 'pendiente' %}
+                        <button class="btn btn-warning btn-estado" onclick="actualizarEstado({{ detalle.id }}, 'preparando')">
+                            <i class="bi bi-play-fill"></i> Preparar
+                        </button>
+                        {% elif detalle.estado == 'preparando' %}
+                        <button class="btn btn-success btn-estado" onclick="actualizarEstado({{ detalle.id }}, 'listo')">
+                            <i class="bi bi-check-lg"></i> Listo
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% if info.orden.observaciones %}
+            <div class="card-footer bg-light">
+                <small class="text-muted"><i class="bi bi-info-circle"></i> {{ info.orden.observaciones }}</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card p-5 text-center text-muted">
+            <i class="bi bi-check-circle fs-1 mb-3 text-success"></i>
+            <h5>No hay items pendientes</h5>
+            <p>Todos los pedidos han sido atendidos.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function actualizarEstado(detalleId, nuevoEstado) {
+    fetch("{% url 'restaurante:cocina_actualizar_item' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+            detalle_id: detalleId,
+            estado: nuevoEstado
+        })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            // Reload to reflect changes
+            location.reload();
+        } else {
+            alert(data.error || 'Error al actualizar');
+        }
+    })
+    .catch(function(err) {
+        alert('Error de conexion: ' + err.message);
+    });
+}
+
+// Auto-refresh every 30 seconds
+setTimeout(function() {
+    location.reload();
+}, 30000);
+</script>
+{% endblock %}

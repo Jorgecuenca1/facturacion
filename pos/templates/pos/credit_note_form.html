@@ -1,0 +1,60 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Nueva Nota Crédito - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0">Nueva Nota Crédito</h4>
+    <a href="{% url 'credit_note_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Factura Asociada *</label>
+                    <select name="invoice_id" class="form-select" required>
+                        <option value="">-- Seleccionar Factura --</option>
+                        {% for inv in validated_invoices %}
+                        <option value="{{ inv.pk }}" {% if invoice and invoice.pk == inv.pk %}selected{% endif %}>
+                            {{ inv.factus_number|default:inv.reference_code }} - {{ inv.customer.names }} (${{ inv.total|floatformat:0 }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Concepto de Corrección *</label>
+                    <select name="correction_concept_code" class="form-select" required>
+                        {% for code, name in correction_concepts %}
+                        <option value="{{ code }}">{{ code }} - {{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Observación</label>
+                    <textarea name="observation" class="form-control" rows="2" maxlength="250" placeholder="Motivo de la nota crédito..."></textarea>
+                </div>
+            </div>
+
+            {% if invoice %}
+            <div class="alert alert-info mt-4">
+                <h6>Detalle de la Factura {{ invoice.factus_number }}</h6>
+                <p class="mb-1">Cliente: <strong>{{ invoice.customer.names }}</strong></p>
+                <p class="mb-1">Total: <strong>${{ invoice.total|floatformat:0 }}</strong></p>
+                <p class="mb-0">Fecha: {{ invoice.created_at|date:"d/m/Y H:i" }}</p>
+            </div>
+            {% endif %}
+
+            <hr>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-warning" onclick="return confirm('¿Está seguro de crear esta Nota Crédito?')">
+                    <i class="bi bi-file-earmark-minus"></i> Crear Nota Crédito
+                </button>
+                <a href="{% url 'credit_note_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

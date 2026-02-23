@@ -1,0 +1,291 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Nuevo Asiento Contable - ProPOS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .line-row td { vertical-align: middle; }
+    .line-row input, .line-row select { font-size: 0.85rem; }
+    #totals-row td { font-weight: 700; font-size: 1rem; }
+    .remove-line { cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-journal-plus"></i> Nuevo Asiento Contable</h5>
+    <a href="{% url 'contabilidad:asiento_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<!-- Header -->
+<div class="card mb-3">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold">Encabezado</h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Tipo de Diario</label>
+                <select id="tipo_diario" class="form-select" required>
+                    <option value="">Seleccionar...</option>
+                    {% for td in tipos_diario %}
+                    <option value="{{ td.pk }}">{{ td.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Fecha</label>
+                <input type="date" id="fecha" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Referencia</label>
+                <input type="text" id="referencia" class="form-control" placeholder="Referencia (opcional)">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Descripcion</label>
+                <input type="text" id="descripcion" class="form-control" placeholder="Descripcion del asiento" required>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lines -->
+<div class="card mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold">Lineas del Asiento</h6>
+        <button type="button" class="btn btn-sm btn-success" id="btn-add-line"><i class="bi bi-plus-lg"></i> Agregar Linea</button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered mb-0" id="lines-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:5%;">#</th>
+                        <th style="width:30%;">Cuenta</th>
+                        <th style="width:20%;">Descripcion</th>
+                        <th style="width:15%;">Debito</th>
+                        <th style="width:15%;">Credito</th>
+                        <th style="width:10%;">Tercero</th>
+                        <th style="width:5%;"></th>
+                    </tr>
+                </thead>
+                <tbody id="lines-body">
+                    <!-- Lines will be added by JS -->
+                </tbody>
+                <tfoot>
+                    <tr id="totals-row" class="table-light">
+                        <td colspan="3" class="text-end">TOTALES:</td>
+                        <td class="text-end" id="total-debito">$0.00</td>
+                        <td class="text-end" id="total-credito">$0.00</td>
+                        <td colspan="2">
+                            <span id="balance-badge" class="badge bg-secondary">-</span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="d-flex gap-2 mb-4">
+    <button type="button" class="btn btn-primary" id="btn-save"><i class="bi bi-check-lg"></i> Guardar Asiento</button>
+    <a href="{% url 'contabilidad:asiento_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+</div>
+
+<!-- Alert container -->
+<div id="alert-container"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const cuentas = [
+        {% for c in cuentas %}
+        { id: {{ c.pk }}, codigo: "{{ c.codigo }}", nombre: "{{ c.nombre|escapejs }}" },
+        {% endfor %}
+    ];
+
+    let lineCount = 0;
+
+    function addLine() {
+        lineCount++;
+        const tbody = document.getElementById('lines-body');
+        const tr = document.createElement('tr');
+        tr.classList.add('line-row');
+        tr.dataset.line = lineCount;
+
+        let optionsHtml = '<option value="">Seleccionar cuenta...</option>';
+        cuentas.forEach(c => {
+            optionsHtml += `<option value="${c.id}">${c.codigo} - ${c.nombre}</option>`;
+        });
+
+        tr.innerHTML = `
+            <td class="text-center">${lineCount}</td>
+            <td>
+                <select class="form-select form-select-sm line-cuenta" required>
+                    ${optionsHtml}
+                </select>
+            </td>
+            <td><input type="text" class="form-control form-control-sm line-descripcion" placeholder="Descripcion"></td>
+            <td><input type="number" class="form-control form-control-sm line-debito text-end" step="0.01" min="0" value="0.00" onfocus="this.select()"></td>
+            <td><input type="number" class="form-control form-control-sm line-credito text-end" step="0.01" min="0" value="0.00" onfocus="this.select()"></td>
+            <td><input type="text" class="form-control form-control-sm line-tercero" placeholder="Tercero"></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-line" title="Eliminar"><i class="bi bi-trash"></i></button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+
+        // Event listeners for calculating totals
+        tr.querySelector('.line-debito').addEventListener('input', calcTotals);
+        tr.querySelector('.line-credito').addEventListener('input', calcTotals);
+        tr.querySelector('.remove-line').addEventListener('click', function() {
+            tr.remove();
+            renumberLines();
+            calcTotals();
+        });
+    }
+
+    function renumberLines() {
+        const rows = document.querySelectorAll('#lines-body .line-row');
+        lineCount = 0;
+        rows.forEach((row, i) => {
+            lineCount = i + 1;
+            row.dataset.line = lineCount;
+            row.querySelector('td:first-child').textContent = lineCount;
+        });
+    }
+
+    function calcTotals() {
+        let totalDebito = 0;
+        let totalCredito = 0;
+        document.querySelectorAll('#lines-body .line-row').forEach(row => {
+            const d = parseFloat(row.querySelector('.line-debito').value) || 0;
+            const c = parseFloat(row.querySelector('.line-credito').value) || 0;
+            totalDebito += d;
+            totalCredito += c;
+        });
+        document.getElementById('total-debito').textContent = '$' + totalDebito.toFixed(2);
+        document.getElementById('total-credito').textContent = '$' + totalCredito.toFixed(2);
+
+        const badge = document.getElementById('balance-badge');
+        const diff = Math.abs(totalDebito - totalCredito);
+        if (diff < 0.01 && totalDebito > 0) {
+            badge.className = 'badge bg-success';
+            badge.textContent = 'Balanceado';
+        } else if (totalDebito === 0 && totalCredito === 0) {
+            badge.className = 'badge bg-secondary';
+            badge.textContent = '-';
+        } else {
+            badge.className = 'badge bg-danger';
+            badge.textContent = 'Diferencia: $' + diff.toFixed(2);
+        }
+    }
+
+    function showAlert(message, type) {
+        const container = document.getElementById('alert-container');
+        container.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+    }
+
+    // Add line button
+    document.getElementById('btn-add-line').addEventListener('click', addLine);
+
+    // Save button
+    document.getElementById('btn-save').addEventListener('click', function() {
+        const tipoDiario = document.getElementById('tipo_diario').value;
+        const fecha = document.getElementById('fecha').value;
+        const descripcion = document.getElementById('descripcion').value;
+        const referencia = document.getElementById('referencia').value;
+
+        if (!tipoDiario || !fecha || !descripcion) {
+            showAlert('Por favor complete los campos obligatorios del encabezado (Tipo de Diario, Fecha, Descripcion).', 'danger');
+            return;
+        }
+
+        const rows = document.querySelectorAll('#lines-body .line-row');
+        if (rows.length === 0) {
+            showAlert('Debe agregar al menos una linea al asiento.', 'danger');
+            return;
+        }
+
+        const lines = [];
+        let valid = true;
+        rows.forEach(row => {
+            const cuenta = row.querySelector('.line-cuenta').value;
+            const desc = row.querySelector('.line-descripcion').value;
+            const debito = parseFloat(row.querySelector('.line-debito').value) || 0;
+            const credito = parseFloat(row.querySelector('.line-credito').value) || 0;
+            const tercero = row.querySelector('.line-tercero').value;
+
+            if (!cuenta) {
+                valid = false;
+                return;
+            }
+            if (debito === 0 && credito === 0) {
+                valid = false;
+                return;
+            }
+
+            lines.push({
+                cuenta: parseInt(cuenta),
+                descripcion: desc,
+                debito: debito,
+                credito: credito,
+                tercero: tercero
+            });
+        });
+
+        if (!valid) {
+            showAlert('Todas las lineas deben tener una cuenta seleccionada y un valor en debito o credito.', 'danger');
+            return;
+        }
+
+        const payload = {
+            header: {
+                tipo_diario: parseInt(tipoDiario),
+                fecha: fecha,
+                descripcion: descripcion,
+                referencia: referencia
+            },
+            lines: lines
+        };
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+                          '{{ csrf_token }}';
+
+        fetch('{% url "contabilidad:asiento_create" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = data.redirect;
+            } else {
+                showAlert('Error: ' + (data.error || 'Error desconocido'), 'danger');
+            }
+        })
+        .catch(err => {
+            showAlert('Error de conexion: ' + err.message, 'danger');
+        });
+    });
+
+    // Initialize with 2 lines
+    addLine();
+    addLine();
+
+    // Set today's date
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('fecha').value = today;
+</script>
+{% endblock %}

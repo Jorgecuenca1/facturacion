@@ -1,0 +1,117 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Libro Diario - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-journal-bookmark"></i> Libro Diario</h5>
+    <a href="{% url 'contabilidad:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha desde</label>
+                <input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha hasta</label>
+                <input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-filter"></i> Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary -->
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Total Debitos</div>
+            <div class="fs-4 fw-bold">${{ total_debito|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Total Creditos</div>
+            <div class="fs-4 fw-bold">${{ total_credito|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Entries -->
+{% for asiento in asientos %}
+<div class="card mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div>
+            <a href="{% url 'contabilidad:asiento_detail' asiento.pk %}" class="text-decoration-none fw-bold">
+                {{ asiento.numero }}
+            </a>
+            <span class="text-muted mx-2">|</span>
+            <span>{{ asiento.fecha|date:"d/m/Y" }}</span>
+            <span class="text-muted mx-2">|</span>
+            <span class="badge bg-info text-dark">{{ asiento.tipo_diario.nombre }}</span>
+        </div>
+        <span class="badge bg-success">Contabilizado</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="px-3 py-2 bg-light border-bottom">
+            <small class="text-muted">{{ asiento.descripcion }}</small>
+            {% if asiento.referencia %}
+            <small class="text-muted ms-2">| Ref: {{ asiento.referencia }}</small>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Cuenta</th>
+                        <th>Descripcion</th>
+                        <th class="text-end">Debito</th>
+                        <th class="text-end">Credito</th>
+                        <th>Tercero</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for linea in asiento.lineas.all %}
+                <tr>
+                    <td>
+                        <strong>{{ linea.cuenta.codigo }}</strong>
+                        <small class="text-muted ms-1">{{ linea.cuenta.nombre }}</small>
+                    </td>
+                    <td>{{ linea.descripcion|default:"-" }}</td>
+                    <td class="text-end">
+                        {% if linea.debito > 0 %}${{ linea.debito|floatformat:2 }}{% else %}-{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if linea.credito > 0 %}${{ linea.credito|floatformat:2 }}{% else %}-{% endif %}
+                    </td>
+                    <td>{{ linea.tercero|default:"-" }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="2" class="text-end fw-bold">Totales:</td>
+                        <td class="text-end fw-bold">${{ asiento.total_debito|floatformat:2 }}</td>
+                        <td class="text-end fw-bold">${{ asiento.total_credito|floatformat:2 }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="card">
+    <div class="card-body text-center text-muted py-5">
+        <i class="bi bi-journal-x fs-1 d-block mb-2"></i>
+        No se encontraron asientos contabilizados en el periodo seleccionado.
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

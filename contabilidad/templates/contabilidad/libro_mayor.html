@@ -1,0 +1,136 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Libro Mayor - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-book"></i> Libro Mayor</h5>
+    <a href="{% url 'contabilidad:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Cuenta Contable</label>
+                <select name="cuenta" class="form-select form-select-sm" required>
+                    <option value="">Seleccionar cuenta...</option>
+                    {% for c in cuentas %}
+                    <option value="{{ c.pk }}" {% if cuenta_id == c.pk|stringformat:"d" %}selected{% endif %}>
+                        {{ c.codigo }} - {{ c.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha desde</label>
+                <input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Fecha hasta</label>
+                <input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i> Consultar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if cuenta_seleccionada %}
+<!-- Account Info -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="text-muted small">Cuenta</div>
+                <div class="fw-bold">{{ cuenta_seleccionada.codigo }} - {{ cuenta_seleccionada.nombre }}</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">Tipo</div>
+                <div>{{ cuenta_seleccionada.tipo_cuenta.nombre }}</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">Total Debitos</div>
+                <div class="fw-bold">${{ total_debito|floatformat:2 }}</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">Total Creditos</div>
+                <div class="fw-bold">${{ total_credito|floatformat:2 }}</div>
+            </div>
+            <div class="col-md-2">
+                <div class="text-muted small">Saldo Final</div>
+                <div class="fw-bold fs-5 {% if saldo_final >= 0 %}text-primary{% else %}text-danger{% endif %}">${{ saldo_final|floatformat:2 }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Movements Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Asiento</th>
+                        <th>Descripcion</th>
+                        <th>Tercero</th>
+                        <th class="text-end">Debito</th>
+                        <th class="text-end">Credito</th>
+                        <th class="text-end">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for mov in movimientos %}
+                <tr>
+                    <td>{{ mov.fecha|date:"d/m/Y" }}</td>
+                    <td>
+                        <a href="#" class="text-decoration-none fw-semibold">{{ mov.numero }}</a>
+                    </td>
+                    <td>{{ mov.descripcion|truncatechars:50 }}</td>
+                    <td>{{ mov.tercero|default:"-" }}</td>
+                    <td class="text-end">
+                        {% if mov.debito > 0 %}${{ mov.debito|floatformat:2 }}{% else %}-{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if mov.credito > 0 %}${{ mov.credito|floatformat:2 }}{% else %}-{% endif %}
+                    </td>
+                    <td class="text-end fw-bold {% if mov.saldo >= 0 %}text-primary{% else %}text-danger{% endif %}">
+                        ${{ mov.saldo|floatformat:2 }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        No se encontraron movimientos para esta cuenta en el periodo seleccionado.
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+                {% if movimientos %}
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">TOTALES:</td>
+                        <td class="text-end fw-bold">${{ total_debito|floatformat:2 }}</td>
+                        <td class="text-end fw-bold">${{ total_credito|floatformat:2 }}</td>
+                        <td class="text-end fw-bold fs-5">${{ saldo_final|floatformat:2 }}</td>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="card">
+    <div class="card-body text-center text-muted py-5">
+        <i class="bi bi-search fs-1 d-block mb-2"></i>
+        Seleccione una cuenta contable para ver sus movimientos.
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Registrar Salida - Ticket {{ ticket.numero_ticket }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ticket-card {
+        border: 2px dashed #dee2e6;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    .ticket-header {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #fff;
+        padding: 20px;
+        text-align: center;
+    }
+    .ticket-header h3 { margin: 0; font-weight: 700; }
+    .ticket-body {
+        padding: 25px;
+    }
+    .ticket-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .ticket-row:last-child { border-bottom: none; }
+    .ticket-label { color: #6b7280; font-weight: 500; }
+    .ticket-value { font-weight: 700; color: #1f2937; }
+    .valor-total {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #ef4444;
+        text-align: center;
+        padding: 15px 0;
+    }
+    .time-display-sm {
+        font-size: 1.2rem;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+        color: #2563eb;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-box-arrow-right"></i> Registrar Salida</h4>
+        <small class="text-muted">Confirmar salida y cobro del ticket</small>
+    </div>
+    <a href="{% url 'parqueadero:ticket_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="ticket-card">
+            <div class="ticket-header">
+                <small>TICKET DE PARQUEADERO</small>
+                <h3>{{ ticket.numero_ticket }}</h3>
+            </div>
+            <div class="ticket-body">
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-card-text"></i> Placa</span>
+                    <span class="ticket-value"><span class="badge bg-dark fs-6">{{ ticket.placa }}</span></span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-car-front"></i> Tipo</span>
+                    <span class="ticket-value">{{ ticket.tipo_vehiculo.nombre }}</span>
+                </div>
+                {% if ticket.espacio %}
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-geo-alt"></i> Espacio</span>
+                    <span class="ticket-value">{{ ticket.espacio.numero }}</span>
+                </div>
+                {% endif %}
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-box-arrow-in-right"></i> Entrada</span>
+                    <span class="ticket-value time-display-sm">{{ ticket.entrada|date:"d/m/Y H:i:s" }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-box-arrow-right"></i> Salida (ahora)</span>
+                    <span class="ticket-value time-display-sm" id="current-time">{{ ahora|date:"d/m/Y H:i:s" }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-clock"></i> Horas</span>
+                    <span class="ticket-value">{{ horas_estimadas }} hora{{ horas_estimadas|floatformat:0|pluralize:"s" }}</span>
+                </div>
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-currency-dollar"></i> Tarifa/Hora</span>
+                    <span class="ticket-value">${{ ticket.tipo_vehiculo.tarifa_hora|floatformat:0 }}</span>
+                </div>
+                {% if ticket.observaciones %}
+                <div class="ticket-row">
+                    <span class="ticket-label"><i class="bi bi-chat-text"></i> Observaciones</span>
+                    <span class="ticket-value">{{ ticket.observaciones }}</span>
+                </div>
+                {% endif %}
+
+                <hr>
+
+                <div class="valor-total">
+                    <small class="d-block" style="font-size: 0.9rem; color: #6b7280; font-weight: 500;">TOTAL A COBRAR</small>
+                    ${{ valor_estimado|floatformat:0 }}
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg"
+                                onclick="return confirm('Confirmar salida y cobro de ${{ valor_estimado|floatformat:0 }}?')">
+                            <i class="bi bi-check-circle"></i> Confirmar Salida y Cobrar
+                        </button>
+                        <a href="{% url 'parqueadero:ticket_list' %}" class="btn btn-outline-secondary">
+                            Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateClock() {
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('current-time').textContent = `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+{% endblock %}

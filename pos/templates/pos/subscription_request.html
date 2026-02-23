@@ -1,0 +1,64 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-credit-card"></i> Suscribirse a {{ plan.name }}</h5>
+    <a href="{% url 'module_plans' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="bi {{ plan.icon }} text-primary" style="font-size: 3rem;"></i>
+                        <h4 class="fw-bold mt-3">{{ plan.name }}</h4>
+                        <p class="text-muted">{{ plan.description|default:"Modulo profesional" }}</p>
+                        <div class="my-3">
+                            {% if plan.is_free %}
+                            <span class="fs-3 fw-bold text-success">GRATIS</span>
+                            {% else %}
+                            <span class="fs-3 fw-bold text-primary">${{ plan.monthly_price|floatformat:0 }}</span>
+                            <span class="text-muted">/mes</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted">Duracion: 30 dias</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">Datos de Pago</h6>
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Metodo de Pago</label>
+                                {{ form.payment_method }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Referencia de Pago / Comprobante</label>
+                                {{ form.payment_reference }}
+                                <div class="form-text">Ingresa el numero de comprobante o referencia de tu pago</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Notas (opcional)</label>
+                                {{ form.notes }}
+                            </div>
+
+                            <div class="alert alert-warning small">
+                                <i class="bi bi-info-circle"></i> Despues de enviar tu solicitud, el administrador verificara tu pago y activara el modulo en tu cuenta.
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2">
+                                <i class="bi bi-send"></i> Enviar Solicitud de Suscripcion
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

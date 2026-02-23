@@ -1,0 +1,160 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Hotel - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .room-grid .room-card {
+        width: 80px; height: 80px;
+        border-radius: 10px;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        font-weight: 700; font-size: 0.95rem;
+        cursor: pointer; transition: transform 0.2s;
+    }
+    .room-card:hover { transform: scale(1.08); }
+    .room-card.disponible { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+    .room-card.ocupada { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+    .room-card.mantenimiento { background: #fef3c7; color: #92400e; border: 2px solid #f59e0b; }
+    .room-card.limpieza { background: #dbeafe; color: #1e40af; border: 2px solid #3b82f6; }
+    .room-card small { font-size: 0.6rem; font-weight: 400; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-building"></i> Hotel - Dashboard</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'hotel:reserva_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nueva Reserva</a>
+        <a href="{% url 'hotel:hospedaje_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-door-open"></i> Hospedajes</a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color: #2563eb;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Total Habitaciones</div>
+                    <div class="fs-4 fw-bold text-primary">{{ total_habitaciones }}</div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-door-closed"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color: #ef4444;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Ocupadas</div>
+                    <div class="fs-4 fw-bold text-danger">{{ ocupadas }}</div>
+                </div>
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-person-fill"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color: #10b981;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Disponibles</div>
+                    <div class="fs-4 fw-bold text-success">{{ disponibles }}</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3" style="border-left-color: #f59e0b;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Reservas Pendientes</div>
+                    <div class="fs-4 fw-bold text-warning">{{ reservas_pendientes }}</div>
+                </div>
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-calendar-event"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Ingresos Hoy</div>
+            <div class="fs-4 fw-bold text-success">${{ ingresos_hoy|floatformat:0 }}</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-lightning"></i> Accesos rapidos</h6>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="{% url 'hotel:reserva_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus"></i> Nueva Reserva</a>
+                <a href="{% url 'hotel:huesped_create' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-person-plus"></i> Nuevo Huesped</a>
+                <a href="{% url 'hotel:habitacion_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-door-closed"></i> Habitaciones</a>
+                <a href="{% url 'hotel:reserva_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-calendar-week"></i> Reservas</a>
+                <a href="{% url 'hotel:huesped_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-people"></i> Huespedes</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Room Grid -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-grid-3x3-gap"></i> Mapa de Habitaciones</h6>
+        <div class="d-flex gap-3 mb-3 flex-wrap">
+            <span><span class="badge" style="background:#10b981">&nbsp;&nbsp;</span> Disponible</span>
+            <span><span class="badge" style="background:#ef4444">&nbsp;&nbsp;</span> Ocupada</span>
+            <span><span class="badge" style="background:#f59e0b">&nbsp;&nbsp;</span> Mantenimiento</span>
+            <span><span class="badge" style="background:#3b82f6">&nbsp;&nbsp;</span> Limpieza</span>
+        </div>
+        <div class="room-grid d-flex gap-2 flex-wrap">
+            {% for hab in habitaciones %}
+            <div class="room-card {{ hab.estado }}" title="{{ hab.tipo.nombre }} - Piso {{ hab.piso }} - {{ hab.get_estado_display }}">
+                <span>{{ hab.numero }}</span>
+                <small>{{ hab.get_estado_display }}</small>
+            </div>
+            {% empty %}
+            <p class="text-muted">No hay habitaciones configuradas.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent hospedajes -->
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-clock-history"></i> Hospedajes en Curso</h6>
+            <a href="{% url 'hotel:hospedaje_list' %}" class="btn btn-sm btn-outline-primary">Ver todos</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Numero</th>
+                        <th>Huesped</th>
+                        <th>Habitacion</th>
+                        <th>Check-in</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for h in hospedajes_recientes %}
+                <tr style="cursor:pointer" onclick="window.location='{% url 'hotel:hospedaje_detail' h.pk %}'">
+                    <td><strong>{{ h.numero_hospedaje }}</strong></td>
+                    <td>{{ h.huesped.nombre }}</td>
+                    <td>Hab. {{ h.habitacion.numero }}</td>
+                    <td>{{ h.fecha_checkin|date:"d/m/Y H:i" }}</td>
+                    <td><span class="badge bg-info">{{ h.get_estado_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted text-center py-4">No hay hospedajes en curso</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

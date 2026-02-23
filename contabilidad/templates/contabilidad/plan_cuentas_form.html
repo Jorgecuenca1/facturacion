@@ -1,0 +1,66 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ title }} - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-list-columns-reverse"></i> {{ title }}</h5>
+    <a href="{% url 'contabilidad:plan_cuentas_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Codigo</label>
+                            {{ form.codigo }}
+                            {% if form.codigo.errors %}
+                            <div class="text-danger small">{{ form.codigo.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Nombre</label>
+                            {{ form.nombre }}
+                            {% if form.nombre.errors %}
+                            <div class="text-danger small">{{ form.nombre.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tipo de Cuenta</label>
+                            {{ form.tipo_cuenta }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Cuenta Padre</label>
+                            {{ form.padre }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Nivel</label>
+                            {{ form.nivel }}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-4">
+                                {{ form.es_detalle }}
+                                <label class="form-check-label fw-semibold" for="id_es_detalle">Es cuenta de detalle</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-4">
+                                {{ form.activa }}
+                                <label class="form-check-label fw-semibold" for="id_activa">Activa</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                        <a href="{% url 'contabilidad:plan_cuentas_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

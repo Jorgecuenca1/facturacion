@@ -1,0 +1,72 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Usuarios - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0"><i class="bi bi-people-fill"></i> {{ title }}</h4>
+    <a href="{% url 'company_user_create' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Nuevo Usuario</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Nombre</th>
+                        <th>Rol</th>
+                        <th>Modulos</th>
+                        <th>Estado</th>
+                        <th>Creado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><strong>{{ emp.user.username }}</strong></td>
+                    <td>{{ emp.user.get_full_name|default:"-" }}</td>
+                    <td>
+                        <span class="badge {% if emp.role == 'admin' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ emp.get_role_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if emp.can_pos %}<span class="badge bg-info me-1">POS</span>{% endif %}
+                        {% if emp.can_invoicing %}<span class="badge bg-info me-1">Fact</span>{% endif %}
+                        {% if emp.can_inventory %}<span class="badge bg-info me-1">Inv</span>{% endif %}
+                        {% if emp.can_customer_tracking %}<span class="badge bg-info me-1">CRM</span>{% endif %}
+                        {% if emp.can_reports %}<span class="badge bg-info me-1">Rep</span>{% endif %}
+                        {% if emp.can_expenses %}<span class="badge bg-info me-1">Gast</span>{% endif %}
+                        {% if emp.can_accounting %}<span class="badge bg-info me-1">Cont</span>{% endif %}
+                        {% if emp.can_hotel %}<span class="badge bg-info me-1">Hotel</span>{% endif %}
+                        {% if emp.can_restaurant %}<span class="badge bg-info me-1">Rest</span>{% endif %}
+                        {% if emp.can_parking %}<span class="badge bg-info me-1">Parq</span>{% endif %}
+                        {% if emp.can_hr %}<span class="badge bg-info me-1">RRHH</span>{% endif %}
+                        {% if emp.can_purchases %}<span class="badge bg-info me-1">Comp</span>{% endif %}
+                        {% if emp.can_multi_pos %}<span class="badge bg-info me-1">MultiPOS</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if emp.is_active %}
+                        <span class="badge bg-success">Activo</span>
+                        {% else %}
+                        <span class="badge bg-danger">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ emp.created_at|date:"d/m/Y" }}</td>
+                    <td>
+                        <a href="{% url 'company_user_edit' emp.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'company_user_delete' emp.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-person-x"></i></a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-muted text-center py-4">No has creado usuarios aun. Crea el primero.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

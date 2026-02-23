@@ -1,0 +1,86 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Admin ProPOS - Empresas{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0"><i class="bi bi-shield-lock"></i> Admin ProPOS - Empresas</h4>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Empresas Registradas</div>
+            <div class="fs-4 fw-bold text-primary">{{ total_companies }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Total Usuarios</div>
+            <div class="fs-4 fw-bold text-success">{{ total_users }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Empleados Creados</div>
+            <div class="fs-4 fw-bold text-info">{{ total_employees }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3">Empresas Registradas</h6>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Empresa</th>
+                        <th>Dueno</th>
+                        <th>NIT</th>
+                        <th>Tipo</th>
+                        <th>Modulos Activos</th>
+                        <th>Empleados</th>
+                        <th>Registro</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for c in companies %}
+                <tr>
+                    <td><strong>{{ c.business_name }}</strong></td>
+                    <td>{{ c.user.username }} <small class="text-muted">({{ c.user.email }})</small></td>
+                    <td>{{ c.nit|default:"-" }}</td>
+                    <td>{{ c.get_business_type_display }}</td>
+                    <td>
+                        <span class="badge bg-primary">
+                            {% widthratio 1 1 0 as count %}
+                            {% if c.has_pos %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_invoicing %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_inventory %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_customer_tracking %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_reports %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_expenses %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_multi_pos %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_accounting %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_hotel %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_restaurant %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_parking %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_hr %}{% widthratio 1 1 1 as x %}{% endif %}
+                            {% if c.has_purchases %}{% widthratio 1 1 1 as x %}{% endif %}
+                            Ver detalle
+                        </span>
+                    </td>
+                    <td>{{ c.employees.count }}</td>
+                    <td>{{ c.created_at|date:"d/m/Y" }}</td>
+                    <td><a href="{% url 'superadmin_company_detail' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Ver</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-muted text-center py-4">No hay empresas registradas</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

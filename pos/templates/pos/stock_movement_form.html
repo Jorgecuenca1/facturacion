@@ -1,0 +1,202 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-arrow-left-right"></i> {{ title }}</h5>
+    <a href="{% url 'stock_movement_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Producto</label>
+                    <div class="d-flex gap-2">
+                        <div class="flex-grow-1">
+                            {{ form.product }}
+                        </div>
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalNuevoProducto" title="Crear nuevo producto">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Tipo de Movimiento</label>
+                    {{ form.movement_type }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Cantidad</label>
+                    {{ form.quantity }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Costo Unitario</label>
+                    {{ form.unit_cost }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Referencia</label>
+                    {{ form.reference }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bodega Origen</label>
+                    {{ form.warehouse }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Bodega Destino (solo transferencias)</label>
+                    {{ form.warehouse_destination }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Notas</label>
+                    {{ form.notes }}
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Registrar Movimiento</button>
+                <a href="{% url 'stock_movement_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Nuevo Producto -->
+<div class="modal fade" id="modalNuevoProducto" tabindex="-1" aria-labelledby="modalNuevoProductoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="modalNuevoProductoLabel"><i class="bi bi-box-seam"></i> Nuevo Producto</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" id="modalProductoError"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Codigo de referencia <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="mp_code" placeholder="Ej: PROD-001">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Nombre del producto <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="mp_name" placeholder="Nombre del producto">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Precio (IVA incluido) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="mp_price" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Precio de costo</label>
+                        <input type="number" class="form-control" id="mp_cost" step="0.01" min="0" placeholder="0.00" value="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Tasa de impuesto</label>
+                        <select class="form-select" id="mp_tax">
+                            <option value="19.00" selected>19% - IVA</option>
+                            <option value="5.00">5%</option>
+                            <option value="0.00">0% - Exento</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Categoria</label>
+                        <select class="form-select" id="mp_category">
+                            <option value="">-- Sin categoria --</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Stock inicial</label>
+                        <input type="number" class="form-control" id="mp_stock" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Stock minimo</label>
+                        <input type="number" class="form-control" id="mp_min_stock" step="0.01" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="btnGuardarProducto">
+                    <i class="bi bi-check-lg"></i> Guardar Producto
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('btnGuardarProducto').addEventListener('click', function() {
+    const btn = this;
+    const errorDiv = document.getElementById('modalProductoError');
+    errorDiv.classList.add('d-none');
+
+    const code = document.getElementById('mp_code').value.trim();
+    const name = document.getElementById('mp_name').value.trim();
+    const price = document.getElementById('mp_price').value;
+
+    if (!code || !name || !price) {
+        errorDiv.textContent = 'Codigo, nombre y precio son obligatorios.';
+        errorDiv.classList.remove('d-none');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Guardando...';
+
+    const data = {
+        code_reference: code,
+        name: name,
+        price: parseFloat(price) || 0,
+        cost_price: parseFloat(document.getElementById('mp_cost').value) || 0,
+        tax_rate: document.getElementById('mp_tax').value,
+        category_id: document.getElementById('mp_category').value || null,
+        stock_quantity: parseFloat(document.getElementById('mp_stock').value) || 0,
+        min_stock: parseFloat(document.getElementById('mp_min_stock').value) || 0,
+    };
+
+    fetch('{% url "api_create_quick_product" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}',
+        },
+        body: JSON.stringify(data),
+    })
+    .then(resp => resp.json().then(body => ({ok: resp.ok, body})))
+    .then(({ok, body}) => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Producto';
+
+        if (!ok) {
+            errorDiv.textContent = body.error || 'Error al crear el producto.';
+            errorDiv.classList.remove('d-none');
+            return;
+        }
+
+        // Agregar nueva opcion al select de producto y seleccionarla
+        const select = document.getElementById('id_product');
+        const option = new Option(body.display, body.id, true, true);
+        select.add(option);
+
+        // Cerrar modal y limpiar
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoProducto'));
+        modal.hide();
+        document.getElementById('mp_code').value = '';
+        document.getElementById('mp_name').value = '';
+        document.getElementById('mp_price').value = '';
+        document.getElementById('mp_cost').value = '0';
+        document.getElementById('mp_tax').value = '19.00';
+        document.getElementById('mp_category').value = '';
+        document.getElementById('mp_stock').value = '0';
+        document.getElementById('mp_min_stock').value = '0';
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Producto';
+        errorDiv.textContent = 'Error de conexion. Intente de nuevo.';
+        errorDiv.classList.remove('d-none');
+    });
+});
+</script>
+{% endblock %}

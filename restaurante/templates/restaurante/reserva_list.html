@@ -1,0 +1,87 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Reservas - Restaurante{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-calendar-check"></i> Reservas</h4>
+        <small class="text-muted">Gestion de reservas del restaurante</small>
+    </div>
+    <div>
+        <a href="{% url 'restaurante:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'restaurante:reserva_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Reserva
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-2 flex-wrap">
+            <label class="fw-semibold small me-1">Estado:</label>
+            <a href="{% url 'restaurante:reserva_list' %}" class="btn btn-sm {% if not estado_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Todas
+            </a>
+            {% for value, label in estados %}
+            <a href="?estado={{ value }}" class="btn btn-sm {% if estado_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Telefono</th>
+                        <th>Mesa</th>
+                        <th>Fecha y Hora</th>
+                        <th>Personas</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reserva in reservas %}
+                    <tr>
+                        <td>
+                            <strong>{{ reserva.nombre_cliente }}</strong>
+                            {% if reserva.email %}<br><small class="text-muted">{{ reserva.email }}</small>{% endif %}
+                        </td>
+                        <td>{{ reserva.telefono }}</td>
+                        <td>{% if reserva.mesa %}Mesa {{ reserva.mesa.numero }}{% else %}-{% endif %}</td>
+                        <td>{{ reserva.fecha_hora|date:"d/m/Y H:i" }}</td>
+                        <td>{{ reserva.numero_personas }}</td>
+                        <td>
+                            <span class="badge {% if reserva.estado == 'pendiente' %}bg-warning text-dark{% elif reserva.estado == 'confirmada' %}bg-success{% elif reserva.estado == 'cancelada' %}bg-danger{% elif reserva.estado == 'completada' %}bg-info{% endif %}">
+                                {{ reserva.get_estado_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'restaurante:reserva_edit' reserva.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No hay reservas registradas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

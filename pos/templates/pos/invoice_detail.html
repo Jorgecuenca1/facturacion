@@ -1,0 +1,162 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Factura {{ invoice.factus_number|default:invoice.reference_code }} - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0">Factura {{ invoice.factus_number|default:invoice.reference_code }}</h4>
+        <small class="text-muted">Ref: {{ invoice.reference_code }}</small>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if invoice.factus_response %}
+        <a href="{% url 'invoice_print' invoice.pk %}" class="btn btn-success" target="_blank"><i class="bi bi-printer"></i> Imprimir Factura</a>
+        {% endif %}
+        {% if invoice.factus_number %}
+        <a href="{% url 'invoice_download_pdf' invoice.pk %}" class="btn btn-danger" target="_blank"><i class="bi bi-file-pdf"></i> Descargar PDF</a>
+        <a href="{% url 'invoice_download_xml' invoice.pk %}" class="btn btn-info text-white"><i class="bi bi-filetype-xml"></i> Descargar XML</a>
+        <a href="{% url 'invoice_send_email' invoice.pk %}" class="btn btn-outline-primary"><i class="bi bi-envelope"></i> Enviar Correo</a>
+        <a href="{% url 'credit_note_create_from_invoice' invoice.pk %}" class="btn btn-outline-warning"><i class="bi bi-file-earmark-minus"></i> Nota Crédito</a>
+        {% endif %}
+        <a href="{% url 'invoice_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Info General -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Detalle de la Factura</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Cliente</h6>
+                        {% if invoice.customer %}
+                        <p class="mb-1"><strong>{{ invoice.customer.names }}</strong></p>
+                        <p class="mb-1 small">{{ invoice.customer.get_identification_document_id_display }}: {{ invoice.customer.identification }}</p>
+                        {% if invoice.customer.email %}<p class="mb-1 small"><i class="bi bi-envelope"></i> {{ invoice.customer.email }}</p>{% endif %}
+                        {% if invoice.customer.phone %}<p class="mb-1 small"><i class="bi bi-telephone"></i> {{ invoice.customer.phone }}</p>{% endif %}
+                        {% if invoice.customer.address %}<p class="mb-0 small"><i class="bi bi-geo-alt"></i> {{ invoice.customer.address }}</p>{% endif %}
+                        {% else %}
+                        <p class="mb-0 text-muted"><i class="bi bi-person-x"></i> Sin informacion de cliente</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Información de Pago</h6>
+                        <p class="mb-1">Forma: <strong>{{ invoice.get_payment_form_display }}</strong></p>
+                        <p class="mb-1">Método: <strong>{{ invoice.get_payment_method_code_display }}</strong></p>
+                        <p class="mb-1">Tipo:
+                            {% if invoice.is_electronic %}
+                            <span class="badge bg-primary"><i class="bi bi-lightning-charge"></i> Electronica</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Normal</span>
+                            {% endif %}
+                        </p>
+                        <p class="mb-1">Estado:
+                            <span class="badge {% if invoice.status == 'validated' %}badge-validated{% elif invoice.status == 'local' %}bg-info{% elif invoice.status == 'pending' %}badge-pending{% else %}badge-error{% endif %}">
+                                {{ invoice.get_status_display }}
+                            </span>
+                        </p>
+                        <p class="mb-0">Fecha: <strong>{{ invoice.created_at|date:"d/m/Y H:i" }}</strong></p>
+                    </div>
+                </div>
+
+                {% if invoice.observation %}
+                <div class="alert alert-info mb-4">
+                    <strong>Observación:</strong> {{ invoice.observation }}
+                </div>
+                {% endif %}
+
+                <!-- Items -->
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Cant.</th>
+                                <th class="text-end">Precio Unit.</th>
+                                <th class="text-center">Desc.%</th>
+                                <th class="text-center">IVA%</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.item_name }}{% if item.product %}<br><small class="text-muted">{{ item.product.code_reference }}</small>{% endif %}</td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="text-end">${{ item.price|floatformat:0 }}</td>
+                                <td class="text-center">{{ item.discount_rate }}%</td>
+                                <td class="text-center">{{ item.tax_rate }}%</td>
+                                <td class="text-end"><strong>${{ item.subtotal|floatformat:0 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Resumen</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <span>${{ invoice.subtotal|floatformat:0 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>IVA:</span>
+                    <span>${{ invoice.tax_total|floatformat:0 }}</span>
+                </div>
+                {% if invoice.discount_total > 0 %}
+                <div class="d-flex justify-content-between mb-2 text-danger">
+                    <span>Descuento:</span>
+                    <span>-${{ invoice.discount_total|floatformat:0 }}</span>
+                </div>
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <strong style="font-size: 1.3rem;">TOTAL:</strong>
+                    <strong style="font-size: 1.3rem; color: var(--primary);">${{ invoice.total|floatformat:0 }}</strong>
+                </div>
+            </div>
+        </div>
+
+        {% if invoice.credit_notes.exists %}
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0">Notas Crédito</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for nc in invoice.credit_notes.all %}
+                    <div class="list-group-item">
+                        <strong>{{ nc.factus_number|default:nc.reference_code }}</strong>
+                        <br><small class="text-muted">${{ nc.total|floatformat:0 }} - {{ nc.get_status_display }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if invoice.factus_response %}
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0">Respuesta Factus</h6>
+            </div>
+            <div class="card-body">
+                <pre class="small mb-0" style="max-height: 300px; overflow: auto;">{{ invoice.factus_response|pprint }}</pre>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

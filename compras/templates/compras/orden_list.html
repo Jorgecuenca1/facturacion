@@ -1,0 +1,101 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Ordenes de Compra{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Ordenes de Compra</h4>
+        <p class="text-muted mb-0">Listado de todas las ordenes de compra</p>
+    </div>
+    <a href="{% url 'compras:orden_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nueva Orden
+    </a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row align-items-center">
+            <div class="col-auto">
+                <label class="form-label mb-0 small fw-bold">Filtrar por estado:</label>
+            </div>
+            <div class="col-auto">
+                <select name="estado" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Todos --</option>
+                    {% for value, label in estado_choices %}
+                    <option value="{{ value }}" {% if estado_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if estado_filter %}
+            <div class="col-auto">
+                <a href="{% url 'compras:orden_list' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i> Limpiar
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Numero</th>
+                        <th>Proveedor</th>
+                        <th>Fecha</th>
+                        <th>Fecha Entrega</th>
+                        <th class="text-end">Total</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for orden in ordenes %}
+                    <tr>
+                        <td><strong>{{ orden.numero }}</strong></td>
+                        <td>{{ orden.proveedor.name }}</td>
+                        <td>{{ orden.fecha|date:"d/m/Y" }}</td>
+                        <td>
+                            {% if orden.fecha_entrega_esperada %}
+                                {{ orden.fecha_entrega_esperada|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">${{ orden.total|floatformat:0 }}</td>
+                        <td>
+                            {% if orden.estado == 'borrador' %}
+                                <span class="badge bg-secondary">Borrador</span>
+                            {% elif orden.estado == 'enviada' %}
+                                <span class="badge bg-primary">Enviada</span>
+                            {% elif orden.estado == 'parcial' %}
+                                <span class="badge bg-warning text-dark">Parcial</span>
+                            {% elif orden.estado == 'recibida' %}
+                                <span class="badge bg-success">Recibida</span>
+                            {% elif orden.estado == 'cancelada' %}
+                                <span class="badge bg-danger">Cancelada</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'compras:orden_detail' orden.pk %}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No hay ordenes de compra registradas</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

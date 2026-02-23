@@ -1,0 +1,405 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}Crear Factura - ProPOS{% endblock %}
+
+{% block extra_css %}
+<style>
+    .item-row { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+    .item-row:hover { background: #e9ecef; }
+    .summary-card { position: sticky; top: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-plus"></i> Crear Factura</h4>
+    <a href="{% url 'invoice_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver a Facturas</a>
+</div>
+
+{% if is_trial %}
+{% if can_invoice %}
+<div class="alert alert-info alert-dismissible fade show d-flex align-items-center" role="alert">
+    <i class="bi bi-info-circle me-2 fs-5"></i>
+    <div>
+        <strong>Plan de prueba:</strong> Has usado <strong>{{ trial_used }}</strong> de <strong>{{ trial_limit }}</strong> facturas de prueba.
+        <a href="{% url 'module_plans' %}" class="alert-link">Adquiere un plan</a> para facturar sin limites.
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% else %}
+<div class="alert alert-danger d-flex align-items-center" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+    <div>
+        <strong>Limite alcanzado:</strong> Has usado tus {{ trial_limit }} facturas de prueba.
+        Para seguir facturando, <a href="{% url 'module_plans' %}" class="alert-link fw-bold">adquiere un plan</a> o
+        <a href="https://wa.me/573001234567?text=Hola%2C%20quiero%20adquirir%20un%20plan%20de%20ProPOS" class="alert-link fw-bold" target="_blank">contactanos por WhatsApp</a>.
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="row">
+    <!-- Formulario Principal -->
+    <div class="col-lg-8">
+        <!-- Cliente -->
+        <div class="card mb-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-person"></i> Cliente</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <select id="customerSelect" class="form-select">
+                            <option value="">-- Seleccionar Cliente (opcional) --</option>
+                            {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.names }} ({{ customer.identification }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'customer_create' %}" class="btn btn-outline-primary w-100" target="_blank">
+                            <i class="bi bi-person-plus"></i> Nuevo Cliente
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productos/Servicios -->
+        <div class="card mb-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-box-seam"></i> Productos / Servicios</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1">Nombre *</label>
+                        <input type="text" id="customName" class="form-control" placeholder="Ej: Consultoria, Reparacion...">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Precio *</label>
+                        <input type="number" id="customPrice" class="form-control" placeholder="0" min="0" step="100">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small text-muted mb-1">Cant.</label>
+                        <input type="number" id="customQty" class="form-control" min="1" value="1">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">IVA</label>
+                        <select id="customTax" class="form-select">
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="19" selected>19%</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small text-muted mb-1">Dto. %</label>
+                        <input type="number" id="customDiscount" class="form-control" min="0" max="100" value="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">&nbsp;</label>
+                        <button class="btn btn-primary w-100" onclick="addCustomItem()">
+                            <i class="bi bi-plus-circle"></i> Agregar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="invoiceItems">
+                    <div id="emptyItems" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                        <p class="mt-2 mb-0">Agregue productos o servicios usando el formulario de arriba.</p>
+                    </div>
+                </div>
+
+                <!-- Tabla de items -->
+                <div class="table-responsive" id="itemsTableContainer" style="display: none;">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto / Servicio</th>
+                                <th style="width: 80px;">Cant.</th>
+                                <th style="width: 110px;">Precio</th>
+                                <th style="width: 80px;">Dto. %</th>
+                                <th>IVA</th>
+                                <th>Subtotal</th>
+                                <th style="width: 40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pago y Observaciones -->
+        <div class="card mb-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-credit-card"></i> Pago y Observaciones</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Forma de Pago</label>
+                        <select id="paymentForm" class="form-select">
+                            <option value="1">Contado</option>
+                            <option value="2">Credito</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Metodo de Pago</label>
+                        <select id="paymentMethod" class="form-select">
+                            <option value="10">Efectivo</option>
+                            <option value="48">Tarjeta Credito</option>
+                            <option value="49">Tarjeta Debito</option>
+                            <option value="47">Transferencia</option>
+                            <option value="42">Consignacion</option>
+                            <option value="ZZZ">Otro</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Observacion</label>
+                        <textarea id="observation" class="form-control" rows="2" maxlength="250" placeholder="Observacion opcional..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Resumen -->
+    <div class="col-lg-4">
+        <div class="card summary-card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-calculator"></i> Resumen</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal:</span>
+                    <span id="summarySubtotal">$0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">IVA:</span>
+                    <span id="summaryTax">$0</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Descuento:</span>
+                    <span id="summaryDiscount">$0</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between mb-3">
+                    <strong style="font-size: 1.2rem;">TOTAL:</strong>
+                    <strong style="font-size: 1.2rem; color: var(--primary);" id="summaryTotal">$0</strong>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="chkElectronic" checked>
+                        <label class="form-check-label" for="chkElectronic">
+                            <i class="bi bi-lightning-charge"></i> Factura Electronica
+                        </label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="chkIncludeCustomer" checked>
+                        <label class="form-check-label" for="chkIncludeCustomer">
+                            <i class="bi bi-person"></i> Incluir info del cliente
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100 py-2" onclick="createInvoice()" id="btnCreate">
+                    <i class="bi bi-receipt"></i> <strong>CREAR FACTURA</strong>
+                </button>
+                <a href="{% url 'invoice_list' %}" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-x"></i> Cancelar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Factura Exitosa -->
+<div class="modal fade" id="invoiceSuccessModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center p-4">
+            <div class="mb-3">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+            </div>
+            <h4>Factura Creada</h4>
+            <p class="text-muted" id="successMessage"></p>
+            <p style="font-size: 1.5rem; font-weight: 700; color: var(--primary);" id="successTotal"></p>
+            <div class="d-flex gap-2 justify-content-center mt-3">
+                <a href="#" id="successPrintLink" class="btn btn-success" target="_blank"><i class="bi bi-printer"></i> Imprimir</a>
+                <a href="#" id="successViewLink" class="btn btn-primary">Ver Detalle</a>
+                <button class="btn btn-outline-secondary" onclick="window.location.reload()">Nueva Factura</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let items = [];
+
+    function addCustomItem() {
+        const name = document.getElementById('customName').value.trim();
+        const price = parseFloat(document.getElementById('customPrice').value);
+        const qty = parseInt(document.getElementById('customQty').value) || 1;
+        const taxRate = parseFloat(document.getElementById('customTax').value);
+        const discountRate = parseFloat(document.getElementById('customDiscount').value) || 0;
+
+        if (!name) { alert('Ingrese el nombre del servicio o producto'); return; }
+        if (!price || price <= 0) { alert('Ingrese un precio valido'); return; }
+
+        items.push({
+            name: name,
+            price: price,
+            tax_rate: taxRate,
+            quantity: qty,
+            discount_rate: discountRate,
+            is_custom: true,
+        });
+
+        // Limpiar campos
+        document.getElementById('customName').value = '';
+        document.getElementById('customPrice').value = '';
+        document.getElementById('customQty').value = '1';
+        document.getElementById('customDiscount').value = '0';
+        document.getElementById('customName').focus();
+        renderItems();
+    }
+
+    function removeItem(index) {
+        items.splice(index, 1);
+        renderItems();
+    }
+
+    function updateItemQty(index, value) {
+        items[index].quantity = Math.max(1, parseInt(value) || 1);
+        renderItems();
+    }
+
+    function updateItemDiscount(index, value) {
+        items[index].discount_rate = parseFloat(value) || 0;
+        renderItems();
+    }
+
+    function renderItems() {
+        const tbody = document.getElementById('itemsBody');
+        const emptyDiv = document.getElementById('emptyItems');
+        const tableContainer = document.getElementById('itemsTableContainer');
+
+        if (items.length === 0) {
+            emptyDiv.style.display = 'block';
+            tableContainer.style.display = 'none';
+            updateSummary(0, 0, 0);
+            return;
+        }
+
+        emptyDiv.style.display = 'none';
+        tableContainer.style.display = 'block';
+
+        let html = '';
+        let subtotal = 0, taxTotal = 0, discountTotal = 0;
+
+        items.forEach((item, index) => {
+            // Calcular igual que Factus: precio con IVA incluido -> base = total/(1+rate)
+            const priceWithTax = Math.round(item.price * (1 + item.tax_rate / 100) * 100) / 100;
+            const lineWithTax = priceWithTax * item.quantity;
+            const discount = Math.round(lineWithTax * item.discount_rate / 100 * 100) / 100;
+            const afterDiscount = lineWithTax - discount;
+            const taxRateDecimal = item.tax_rate / 100;
+            const base = taxRateDecimal > 0 ? Math.round(afterDiscount / (1 + taxRateDecimal) * 100) / 100 : afterDiscount;
+            const tax = afterDiscount - base;
+
+            subtotal += base;
+            taxTotal += tax;
+            discountTotal += discount;
+
+            const itemTotal = afterDiscount;
+
+            html += `
+                <tr>
+                    <td><strong>${item.name}</strong></td>
+                    <td><input type="number" class="form-control form-control-sm" value="${item.quantity}" min="1" onchange="updateItemQty(${index}, this.value)"></td>
+                    <td>$${item.price.toLocaleString('es-CO')}</td>
+                    <td><input type="number" class="form-control form-control-sm" value="${item.discount_rate}" min="0" max="100" onchange="updateItemDiscount(${index}, this.value)"></td>
+                    <td>${item.tax_rate}%</td>
+                    <td><strong>$${itemTotal.toLocaleString('es-CO', {maximumFractionDigits: 0})}</strong></td>
+                    <td><button class="btn btn-sm btn-outline-danger" onclick="removeItem(${index})"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+        updateSummary(subtotal, taxTotal, discountTotal);
+    }
+
+    function updateSummary(subtotal, tax, discount) {
+        document.getElementById('summarySubtotal').textContent = '$' + Math.round(subtotal).toLocaleString('es-CO');
+        document.getElementById('summaryTax').textContent = '$' + Math.round(tax).toLocaleString('es-CO');
+        document.getElementById('summaryDiscount').textContent = '$' + Math.round(discount).toLocaleString('es-CO');
+        document.getElementById('summaryTotal').textContent = '$' + Math.round(subtotal + tax).toLocaleString('es-CO');
+    }
+
+    async function createInvoice() {
+        const isElectronic = document.getElementById('chkElectronic').checked;
+        const includeCustomer = document.getElementById('chkIncludeCustomer').checked;
+        const customerId = document.getElementById('customerSelect').value;
+
+        if (items.length === 0) { alert('Debe agregar al menos un producto o servicio'); return; }
+        if (isElectronic && !customerId) { alert('Para factura electronica debe seleccionar un cliente'); return; }
+        if (includeCustomer && !customerId) { alert('Active un cliente o desmarque "Incluir info del cliente"'); return; }
+
+        const btn = document.getElementById('btnCreate');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando...';
+
+        try {
+            const payload = {
+                items: items.map(item => ({
+                    is_custom: true,
+                    name: item.name,
+                    price: item.price,
+                    tax_rate: item.tax_rate,
+                    quantity: item.quantity,
+                    discount_rate: item.discount_rate,
+                })),
+                payment_form: document.getElementById('paymentForm').value,
+                payment_method_code: document.getElementById('paymentMethod').value,
+                observation: document.getElementById('observation').value,
+                is_electronic: isElectronic,
+                include_customer: includeCustomer,
+            };
+            if (customerId) payload.customer_id = parseInt(customerId);
+
+            const response = await fetch('{% url "invoice_create" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById('successMessage').textContent = data.message;
+                document.getElementById('successTotal').textContent = '$' + parseFloat(data.total).toLocaleString('es-CO', {maximumFractionDigits: 0});
+                document.getElementById('successViewLink').href = '/facturas/' + data.invoice_id + '/';
+                document.getElementById('successPrintLink').href = '/facturas/' + data.invoice_id + '/imprimir/';
+                new bootstrap.Modal(document.getElementById('invoiceSuccessModal')).show();
+                items = [];
+                renderItems();
+            } else {
+                alert('Error: ' + (data.error || 'Error desconocido'));
+            }
+        } catch (error) {
+            alert('Error de conexion: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-receipt"></i> <strong>CREAR FACTURA</strong>';
+        }
+    }
+</script>
+{% endblock %}

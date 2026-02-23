@@ -1,0 +1,94 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Nominas{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-spreadsheet"></i> Nominas{% if periodo %} - {{ periodo.nombre }}{% endif %}</h5>
+    <a href="{% url 'nomina:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{% url 'nomina:nomina_list' %}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Periodo</label>
+                <select name="periodo" class="form-select">
+                    <option value="">Todos los periodos</option>
+                    {% for p in periodos %}
+                    <option value="{{ p.pk }}" {% if periodo_selected == p.pk|stringformat:"d" %}selected{% endif %}>{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Estado</label>
+                <select name="estado" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="borrador" {% if estado_selected == 'borrador' %}selected{% endif %}>Borrador</option>
+                    <option value="calculada" {% if estado_selected == 'calculada' %}selected{% endif %}>Calculada</option>
+                    <option value="aprobada" {% if estado_selected == 'aprobada' %}selected{% endif %}>Aprobada</option>
+                    <option value="pagada" {% if estado_selected == 'pagada' %}selected{% endif %}>Pagada</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Periodo</th>
+                        <th>Devengado</th>
+                        <th>Deducciones</th>
+                        <th>Aportes</th>
+                        <th>Neto a Pagar</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for n in nominas %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'nomina:nomina_detail' n.pk %}" class="text-decoration-none fw-semibold">
+                                {{ n.empleado.nombre_completo }}
+                            </a>
+                            <br><small class="text-muted">{{ n.empleado.cargo }}</small>
+                        </td>
+                        <td class="small">{{ n.periodo.nombre }}</td>
+                        <td class="text-success">${{ n.total_devengado|floatformat:0 }}</td>
+                        <td class="text-danger">${{ n.total_deducciones|floatformat:0 }}</td>
+                        <td class="text-info">${{ n.total_aportes|floatformat:0 }}</td>
+                        <td class="fw-bold">${{ n.neto_pagar|floatformat:0 }}</td>
+                        <td>
+                            {% if n.estado == 'borrador' %}
+                                <span class="badge bg-secondary">Borrador</span>
+                            {% elif n.estado == 'calculada' %}
+                                <span class="badge bg-info">Calculada</span>
+                            {% elif n.estado == 'aprobada' %}
+                                <span class="badge bg-warning text-dark">Aprobada</span>
+                            {% elif n.estado == 'pagada' %}
+                                <span class="badge bg-success">Pagada</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'nomina:nomina_detail' n.pk %}" class="btn btn-sm btn-outline-info" title="Ver detalle"><i class="bi bi-eye"></i></a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">No se encontraron nominas con los filtros aplicados</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

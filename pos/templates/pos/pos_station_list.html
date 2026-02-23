@@ -1,0 +1,48 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-shop"></i> Puntos de Venta</h5>
+    <a href="{% url 'pos_station_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nuevo Punto</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>Nombre</th><th>Codigo</th><th>Bodega</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                {% for s in stations %}
+                <tr>
+                    <td class="fw-bold">{{ s.name }}</td>
+                    <td><code>{{ s.code }}</code></td>
+                    <td>{{ s.warehouse.name }}</td>
+                    <td>
+                        {% if s.is_active %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'pos_station_edit' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Sin puntos de venta. <a href="{% url 'pos_station_create' %}">Crear uno</a></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-body">
+        <h6 class="fw-bold"><i class="bi bi-info-circle"></i> Informacion</h6>
+        <p class="text-muted small mb-0">
+            Cada punto de venta esta asociado a una bodega. Cuando se realiza una venta desde un punto,
+            el inventario se descuenta de la bodega asignada. Puedes tener multiples puntos de venta
+            compartiendo el mismo inventario (bodega) o bodegas independientes.
+        </p>
+    </div>
+</div>
+{% endblock %}

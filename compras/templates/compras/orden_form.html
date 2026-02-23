@@ -1,0 +1,332 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Nueva Orden de Compra{% endblock %}
+
+{% block extra_css %}
+<style>
+    .item-row td { vertical-align: middle; }
+    .item-row .form-control, .item-row .form-select { font-size: 0.9rem; }
+    #items-table th { font-size: 0.8rem; }
+    .totals-section { background: #f8f9fa; border-radius: 8px; padding: 15px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Nueva Orden de Compra</h4>
+        <p class="text-muted mb-0">Complete los datos de la orden y agregue los productos</p>
+    </div>
+    <a href="{% url 'compras:orden_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<!-- Header de la Orden -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0"><i class="bi bi-info-circle"></i> Datos de la Orden</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">Proveedor <span class="text-danger">*</span></label>
+                <select id="id_proveedor" class="form-select" required>
+                    <option value="">-- Seleccione proveedor --</option>
+                    {% for proveedor in proveedores %}
+                    <option value="{{ proveedor.pk }}">{{ proveedor.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">Fecha <span class="text-danger">*</span></label>
+                <input type="date" id="id_fecha" class="form-control" required>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-bold">Fecha Entrega Esperada</label>
+                <input type="date" id="id_fecha_entrega" class="form-control">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12">
+                <label class="form-label fw-bold">Observaciones</label>
+                <textarea id="id_observaciones" class="form-control" rows="2" placeholder="Observaciones"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Items de la Orden -->
+<div class="card mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-cart3"></i> Productos</h6>
+        <button type="button" class="btn btn-sm btn-success" id="btn-add-item">
+            <i class="bi bi-plus-lg"></i> Agregar Producto
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="items-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 35%;">Producto</th>
+                        <th style="width: 13%;">Cantidad</th>
+                        <th style="width: 15%;">Precio Unit.</th>
+                        <th style="width: 10%;">IVA %</th>
+                        <th style="width: 17%;" class="text-end">Subtotal</th>
+                        <th style="width: 10%;"></th>
+                    </tr>
+                </thead>
+                <tbody id="items-body">
+                    <!-- Items dinamicos -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Totales -->
+<div class="row justify-content-end mb-4">
+    <div class="col-md-4">
+        <div class="totals-section">
+            <div class="d-flex justify-content-between mb-2">
+                <span>Subtotal:</span>
+                <strong id="total-subtotal">$0</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span>Impuestos:</span>
+                <strong id="total-impuestos">$0</strong>
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between">
+                <span class="fw-bold fs-5">Total:</span>
+                <strong class="fs-5 text-primary" id="total-total">$0</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Boton Guardar -->
+<div class="d-flex justify-content-end gap-2 mb-4">
+    <a href="{% url 'compras:orden_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+    <button type="button" class="btn btn-primary btn-lg" id="btn-guardar">
+        <i class="bi bi-check-lg"></i> Guardar Orden de Compra
+    </button>
+</div>
+
+<!-- Alert para errores -->
+<div id="alert-container"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const productos = [
+    {% for p in productos %}
+    {id: {{ p.pk }}, name: "{{ p.name|escapejs }}", price: {{ p.cost_price|default:"0" }} },
+    {% endfor %}
+];
+
+let itemCounter = 0;
+
+function addItem() {
+    itemCounter++;
+    const row = document.createElement('tr');
+    row.className = 'item-row';
+    row.id = `item-${itemCounter}`;
+
+    let optionsHtml = '<option value="">-- Producto --</option>';
+    productos.forEach(p => {
+        optionsHtml += `<option value="${p.id}" data-price="${p.price}">${p.name}</option>`;
+    });
+
+    row.innerHTML = `
+        <td>
+            <select class="form-select form-select-sm item-producto" onchange="onProductChange(this)">
+                ${optionsHtml}
+            </select>
+        </td>
+        <td>
+            <input type="number" class="form-control form-control-sm item-cantidad" value="1" min="0.01" step="0.01" onchange="calcTotals()" oninput="calcTotals()">
+        </td>
+        <td>
+            <input type="number" class="form-control form-control-sm item-precio" value="0" min="0" step="0.01" onchange="calcTotals()" oninput="calcTotals()">
+        </td>
+        <td>
+            <input type="number" class="form-control form-control-sm item-iva" value="19" min="0" max="100" step="0.01" onchange="calcTotals()" oninput="calcTotals()">
+        </td>
+        <td class="text-end">
+            <span class="item-subtotal fw-bold">$0</span>
+        </td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem('item-${itemCounter}')">
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+    `;
+
+    document.getElementById('items-body').appendChild(row);
+}
+
+function removeItem(rowId) {
+    const row = document.getElementById(rowId);
+    if (row) {
+        row.remove();
+        calcTotals();
+    }
+}
+
+function onProductChange(sel) {
+    const option = sel.options[sel.selectedIndex];
+    const price = parseFloat(option.dataset.price || 0);
+    const row = sel.closest('tr');
+    row.querySelector('.item-precio').value = price.toFixed(2);
+    calcTotals();
+}
+
+function calcTotals() {
+    let subtotal = 0;
+    let impuestos = 0;
+
+    document.querySelectorAll('.item-row').forEach(row => {
+        const cantidad = parseFloat(row.querySelector('.item-cantidad').value) || 0;
+        const precio = parseFloat(row.querySelector('.item-precio').value) || 0;
+        const iva = parseFloat(row.querySelector('.item-iva').value) || 0;
+
+        const lineSubtotal = cantidad * precio;
+        const lineIva = lineSubtotal * iva / 100;
+
+        row.querySelector('.item-subtotal').textContent = '$' + lineSubtotal.toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+
+        subtotal += lineSubtotal;
+        impuestos += lineIva;
+    });
+
+    document.getElementById('total-subtotal').textContent = '$' + subtotal.toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+    document.getElementById('total-impuestos').textContent = '$' + impuestos.toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+    document.getElementById('total-total').textContent = '$' + (subtotal + impuestos).toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+}
+
+document.getElementById('btn-add-item').addEventListener('click', addItem);
+
+// Guardar orden
+document.getElementById('btn-guardar').addEventListener('click', function() {
+    const proveedor = document.getElementById('id_proveedor').value;
+    const fecha = document.getElementById('id_fecha').value;
+    const fechaEntrega = document.getElementById('id_fecha_entrega').value;
+    const observaciones = document.getElementById('id_observaciones').value;
+
+    if (!proveedor) {
+        showAlert('Debe seleccionar un proveedor.', 'danger');
+        return;
+    }
+    if (!fecha) {
+        showAlert('Debe ingresar la fecha.', 'danger');
+        return;
+    }
+
+    const items = [];
+    let valid = true;
+
+    document.querySelectorAll('.item-row').forEach(row => {
+        const producto = row.querySelector('.item-producto').value;
+        const cantidad = parseFloat(row.querySelector('.item-cantidad').value) || 0;
+        const precio = parseFloat(row.querySelector('.item-precio').value) || 0;
+        const iva = parseFloat(row.querySelector('.item-iva').value) || 0;
+
+        if (!producto) {
+            valid = false;
+            return;
+        }
+
+        items.push({
+            producto: parseInt(producto),
+            cantidad: cantidad,
+            precio_unitario: precio,
+            impuesto_porcentaje: iva,
+        });
+    });
+
+    if (items.length === 0) {
+        showAlert('Debe agregar al menos un producto.', 'danger');
+        return;
+    }
+
+    if (!valid) {
+        showAlert('Todos los items deben tener un producto seleccionado.', 'danger');
+        return;
+    }
+
+    const payload = {
+        header: {
+            proveedor: parseInt(proveedor),
+            fecha: fecha,
+            fecha_entrega_esperada: fechaEntrega || null,
+            observaciones: observaciones,
+        },
+        items: items,
+    };
+
+    const btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Guardando...';
+
+    fetch("{% url 'compras:orden_create' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = data.redirect;
+        } else {
+            showAlert(data.error || 'Error al guardar la orden.', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Orden de Compra';
+        }
+    })
+    .catch(err => {
+        showAlert('Error de conexion. Intente nuevamente.', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Orden de Compra';
+    });
+});
+
+function showAlert(msg, type) {
+    const container = document.getElementById('alert-container');
+    container.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${msg}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Iniciar con un item
+document.addEventListener('DOMContentLoaded', function() {
+    // Fecha por defecto = hoy
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('id_fecha').value = today;
+    addItem();
+});
+</script>
+{% endblock %}

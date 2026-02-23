@@ -1,0 +1,97 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">{{ title }}</h5>
+    <a href="{% url 'hotel:reserva_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" id="reservaForm">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Huesped</label>
+                            {{ form.huesped }}
+                            <small class="text-muted">
+                                <a href="{% url 'hotel:huesped_create' %}">Registrar nuevo huesped</a>
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Habitacion</label>
+                            {{ form.habitacion }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha de entrada</label>
+                            {{ form.fecha_entrada }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Fecha de salida</label>
+                            {{ form.fecha_salida }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Numero de huespedes</label>
+                            {{ form.numero_huespedes }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Observaciones</label>
+                            {{ form.observaciones }}
+                        </div>
+
+                        <!-- Precio estimado -->
+                        <div class="col-12">
+                            <div class="alert alert-info mb-0" id="precioEstimado" style="display:none;">
+                                <i class="bi bi-calculator"></i>
+                                <strong>Precio estimado:</strong>
+                                <span id="precioTexto"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Crear Reserva</button>
+                        <a href="{% url 'hotel:reserva_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fechaEntrada = document.getElementById('id_fecha_entrada');
+    const fechaSalida = document.getElementById('id_fecha_salida');
+    const habitacion = document.getElementById('id_habitacion');
+    const precioDiv = document.getElementById('precioEstimado');
+    const precioTexto = document.getElementById('precioTexto');
+
+    function calcularPrecio() {
+        if (fechaEntrada.value && fechaSalida.value) {
+            const entrada = new Date(fechaEntrada.value);
+            const salida = new Date(fechaSalida.value);
+            const noches = Math.ceil((salida - entrada) / (1000 * 60 * 60 * 24));
+            if (noches > 0) {
+                const selectedOption = habitacion.options[habitacion.selectedIndex];
+                if (selectedOption && selectedOption.text) {
+                    precioDiv.style.display = 'block';
+                    precioTexto.textContent = noches + ' noche' + (noches > 1 ? 's' : '') + ' seleccionadas. El precio se calculara automaticamente.';
+                }
+            } else {
+                precioDiv.style.display = 'none';
+            }
+        }
+    }
+
+    fechaEntrada.addEventListener('change', calcularPrecio);
+    fechaSalida.addEventListener('change', calcularPrecio);
+    habitacion.addEventListener('change', calcularPrecio);
+});
+</script>
+{% endblock %}

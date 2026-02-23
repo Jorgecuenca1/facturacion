@@ -1,0 +1,53 @@
+{% extends "pos/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">{{ title }}</h5>
+    <a href="{% url 'hotel:huesped_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Nombre completo</label>
+                            {{ form.nombre }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Tipo de documento</label>
+                            {{ form.tipo_documento }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Numero de documento</label>
+                            {{ form.documento }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Telefono</label>
+                            {{ form.telefono }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Email</label>
+                            {{ form.email }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Cliente POS (opcional)</label>
+                            {{ form.customer }}
+                            <small class="text-muted">Vincular con un cliente existente del sistema</small>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                        <a href="{% url 'hotel:huesped_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

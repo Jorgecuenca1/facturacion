@@ -1,0 +1,70 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Abonos Mensuales - Parqueadero{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-calendar-check"></i> Abonos Mensuales</h4>
+        <small class="text-muted">Suscripciones mensuales de parqueadero</small>
+    </div>
+    <div>
+        <a href="{% url 'parqueadero:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'parqueadero:abono_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Abono
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Vehiculo (Placa)</th>
+                        <th>Espacio</th>
+                        <th>Mes</th>
+                        <th class="text-end">Valor</th>
+                        <th>Estado</th>
+                        <th>Fecha Pago</th>
+                        <th>Creado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for abono in abonos %}
+                    <tr>
+                        <td>{{ abono.pk }}</td>
+                        <td>
+                            <strong><span class="badge bg-dark">{{ abono.vehiculo.placa }}</span></strong>
+                            <small class="text-muted d-block">{{ abono.vehiculo.tipo.nombre }}</small>
+                        </td>
+                        <td>{% if abono.espacio %}{{ abono.espacio.numero }}{% else %}-{% endif %}</td>
+                        <td>{{ abono.mes|date:"F Y" }}</td>
+                        <td class="text-end fw-bold">${{ abono.valor|floatformat:0 }}</td>
+                        <td>
+                            {% if abono.pagado %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Pagado</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Pendiente</span>
+                            {% endif %}
+                        </td>
+                        <td>{% if abono.fecha_pago %}{{ abono.fecha_pago|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
+                        <td>{{ abono.created_at|date:"d/m/Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No hay abonos mensuales registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

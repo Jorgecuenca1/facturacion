@@ -1,0 +1,80 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Reservas{% endblock %}
+
+{% block extra_css %}
+<style>
+    .badge-pendiente { background: #f59e0b; }
+    .badge-confirmada { background: #10b981; }
+    .badge-cancelada { background: #ef4444; }
+    .badge-checkin { background: #3b82f6; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-week"></i> Reservas</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'hotel:reserva_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nueva Reserva</a>
+        <a href="{% url 'hotel:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <span class="fw-semibold small">Filtrar:</span>
+            <a href="{% url 'hotel:reserva_list' %}" class="btn btn-sm {% if not estado_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todas</a>
+            {% for value, label in estados %}
+            <a href="?estado={{ value }}" class="btn btn-sm {% if estado_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Numero</th>
+                        <th>Huesped</th>
+                        <th>Habitacion</th>
+                        <th>Entrada</th>
+                        <th>Salida</th>
+                        <th>Noches</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in reservas %}
+                <tr>
+                    <td><strong>{{ r.numero_reserva }}</strong></td>
+                    <td>{{ r.huesped.nombre }}</td>
+                    <td>Hab. {{ r.habitacion.numero }}</td>
+                    <td>{{ r.fecha_entrada|date:"d/m/Y" }}</td>
+                    <td>{{ r.fecha_salida|date:"d/m/Y" }}</td>
+                    <td>{{ r.noches }}</td>
+                    <td class="fw-bold">${{ r.precio_total|floatformat:0 }}</td>
+                    <td>
+                        <span class="badge badge-{{ r.estado }}">{{ r.get_estado_display }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'hotel:reserva_detail' r.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No hay reservas registradas</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

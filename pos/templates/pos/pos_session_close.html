@@ -1,0 +1,87 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-lock"></i> Cerrar Sesion de Caja</h5>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6 class="fw-bold">Resumen de la Sesion</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Punto de Venta</div>
+                            <div class="fw-bold">{{ session.station.name }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Apertura</div>
+                            <div class="fw-bold">${{ session.opening_amount|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Facturas</div>
+                            <div class="fw-bold">{{ session.invoices_count }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-success bg-opacity-10 rounded text-center">
+                            <div class="text-muted small">Total Ventas</div>
+                            <div class="fw-bold text-success">${{ session.total_sales|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Efectivo</div>
+                            <div class="fw-bold">${{ session.total_cash_sales|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Tarjeta</div>
+                            <div class="fw-bold">${{ session.total_card_sales|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 bg-light rounded text-center">
+                            <div class="text-muted small">Transferencia</div>
+                            <div class="fw-bold">${{ session.total_transfer_sales|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-3 mb-0">
+                    <strong>Efectivo esperado en caja:</strong> ${{ session.opening_amount|floatformat:0 }} (apertura) + ${{ session.total_cash_sales|floatformat:0 }} (ventas efectivo) = <strong>${{ session.expected_cash|floatformat:0 }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Monto de Cierre (efectivo contado)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" name="closing_amount" class="form-control" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Notas</label>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="Observaciones del cierre..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100 py-2">
+                        <i class="bi bi-lock"></i> Cerrar Sesion de Caja
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

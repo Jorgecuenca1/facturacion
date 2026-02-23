@@ -1,0 +1,42 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-chat-dots"></i> Nueva Interaccion - {{ customer.names }}</h5>
+    <a href="{% url 'customer_detail' customer.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tipo de Interaccion</label>
+                            {{ form.interaction_type }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Proximo Seguimiento</label>
+                            {{ form.next_followup }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Asunto</label>
+                            {{ form.subject }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Notas</label>
+                            {{ form.notes }}
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar Interaccion</button>
+                        <a href="{% url 'customer_detail' customer.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

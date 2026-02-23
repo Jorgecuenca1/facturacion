@@ -1,0 +1,80 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Conceptos de Nomina{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-list-check"></i> Conceptos de Nomina</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'nomina:concepto_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nuevo Concepto</a>
+        <a href="{% url 'nomina:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Codigo</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Valor/Porcentaje</th>
+                        <th>Obligatorio</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for c in conceptos %}
+                    <tr>
+                        <td><span class="badge bg-light text-dark font-monospace">{{ c.codigo }}</span></td>
+                        <td class="fw-semibold">{{ c.nombre }}</td>
+                        <td>
+                            {% if c.tipo == 'devengado' %}
+                                <span class="badge bg-success">Devengado</span>
+                            {% elif c.tipo == 'deduccion' %}
+                                <span class="badge bg-danger">Deduccion</span>
+                            {% elif c.tipo == 'aporte' %}
+                                <span class="badge bg-info">Aporte Patronal</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.es_porcentaje %}
+                                {{ c.porcentaje_defecto }}%
+                            {% else %}
+                                {% if c.valor_defecto %}
+                                    ${{ c.valor_defecto|floatformat:0 }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.obligatorio %}
+                                <span class="badge bg-warning text-dark">Obligatorio</span>
+                            {% else %}
+                                <span class="text-muted">Opcional</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if c.activo %}
+                                <span class="badge bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'nomina:concepto_edit' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No hay conceptos registrados. Ejecute el comando: python manage.py setup_conceptos</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

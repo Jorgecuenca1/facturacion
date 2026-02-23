@@ -1,0 +1,132 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Registrar Entrada - Parqueadero{% endblock %}
+
+{% block extra_css %}
+<style>
+    .time-display {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2563eb;
+        font-family: 'Courier New', monospace;
+    }
+    .time-label {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-box-arrow-in-right"></i> Registrar Entrada</h4>
+        <small class="text-muted">Generar ticket de entrada al parqueadero</small>
+    </div>
+    <a href="{% url 'parqueadero:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Volver
+    </a>
+</div>
+
+<div class="row">
+    <!-- Reloj -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <div class="time-label">Hora Actual de Entrada</div>
+                <div class="time-display" id="current-time">
+                    {{ ahora|date:"H:i:s" }}
+                </div>
+                <div class="time-label mt-1">
+                    {{ ahora|date:"l, d \d\e F \d\e Y" }}
+                </div>
+                <hr>
+                <div class="text-muted">
+                    <i class="bi bi-info-circle"></i> La hora de entrada se registra automaticamente al guardar el ticket.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-ticket-perforated"></i> Datos del Vehiculo</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label for="{{ form.placa.id_for_label }}" class="form-label fw-semibold fs-5">
+                            <i class="bi bi-card-text"></i> Placa del Vehiculo
+                        </label>
+                        {{ form.placa }}
+                        {% if form.placa.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.placa.errors %}{{ error }}{% endfor %}
+                        </div>
+                        {% endif %}
+                        <small class="text-muted">Si el vehiculo no esta registrado, se creara automaticamente.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.tipo_vehiculo.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-car-front"></i> Tipo de Vehiculo
+                            </label>
+                            {{ form.tipo_vehiculo }}
+                            {% if form.tipo_vehiculo.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.tipo_vehiculo.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.espacio.id_for_label }}" class="form-label fw-semibold">
+                                <i class="bi bi-geo-alt"></i> Espacio (Opcional)
+                            </label>
+                            {{ form.espacio }}
+                            {% if form.espacio.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.espacio.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                            <small class="text-muted">Solo se muestran espacios libres.</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.observaciones.id_for_label }}" class="form-label fw-semibold">
+                            <i class="bi bi-chat-text"></i> Observaciones
+                        </label>
+                        {{ form.observaciones }}
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> Registrar Entrada y Generar Ticket
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Reloj en tiempo real
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+{% endblock %}

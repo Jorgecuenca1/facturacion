@@ -1,0 +1,169 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}{{ title }} - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0">{{ title }}</h4>
+    <a href="{% url 'company_users_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+{% if form.errors %}
+<div class="alert alert-danger">
+    {% for error in form.non_field_errors %}
+    <div>{{ error }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+
+            {% if not editing %}
+            <h6 class="fw-bold mb-3"><i class="bi bi-person"></i> Datos del Usuario</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Usuario *</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Nombre</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Apellido</label>
+                    {{ form.last_name }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Correo</label>
+                    {{ form.email }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Contrasena *</label>
+                    {{ form.password1 }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Confirmar Contrasena *</label>
+                    {{ form.password2 }}
+                </div>
+            </div>
+            {% endif %}
+
+            <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock"></i> Rol y Permisos</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Rol</label>
+                    {{ form.role }}
+                </div>
+                {% if editing %}
+                <div class="col-md-4">
+                    <label class="form-label">Estado</label>
+                    <div class="form-check form-switch mt-2">
+                        <input type="checkbox" name="is_active" class="form-check-input" {% if form.is_active.value %}checked{% endif %}>
+                        <label class="form-check-label">Activo</label>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <h6 class="fw-bold mb-3"><i class="bi bi-puzzle"></i> Modulos Permitidos</h6>
+            <p class="text-muted small mb-3">Solo puedes asignar modulos que tu empresa tenga activos. Los modulos inactivos de tu empresa aparecen deshabilitados.</p>
+
+            <div class="row g-3 mb-4">
+                {% with modules="pos:POS,inventory:Inventario,invoicing:Facturacion,customer_tracking:CRM,reports:Reportes,expenses:Gastos,multi_pos:Multi POS,accounting:Contabilidad,hotel:Hotel,restaurant:Restaurante,parking:Parqueadero,hr:RRHH,purchases:Compras" %}
+                {% for mod in modules|cut:" " %}
+                {% endfor %}
+                {% endwith %}
+
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_pos" class="form-check-input" {% if form.can_pos.value %}checked{% endif %} {% if not profile.has_pos %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_pos %}text-muted{% endif %}">POS {% if not profile.has_pos %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_invoicing" class="form-check-input" {% if form.can_invoicing.value %}checked{% endif %} {% if not profile.has_invoicing %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_invoicing %}text-muted{% endif %}">Facturacion {% if not profile.has_invoicing %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_inventory" class="form-check-input" {% if form.can_inventory.value %}checked{% endif %} {% if not profile.has_inventory %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_inventory %}text-muted{% endif %}">Inventario {% if not profile.has_inventory %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_customer_tracking" class="form-check-input" {% if form.can_customer_tracking.value %}checked{% endif %} {% if not profile.has_customer_tracking %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_customer_tracking %}text-muted{% endif %}">CRM {% if not profile.has_customer_tracking %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_reports" class="form-check-input" {% if form.can_reports.value %}checked{% endif %} {% if not profile.has_reports %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_reports %}text-muted{% endif %}">Reportes {% if not profile.has_reports %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_expenses" class="form-check-input" {% if form.can_expenses.value %}checked{% endif %} {% if not profile.has_expenses %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_expenses %}text-muted{% endif %}">Gastos {% if not profile.has_expenses %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_multi_pos" class="form-check-input" {% if form.can_multi_pos.value %}checked{% endif %} {% if not profile.has_multi_pos %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_multi_pos %}text-muted{% endif %}">Multi POS {% if not profile.has_multi_pos %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_accounting" class="form-check-input" {% if form.can_accounting.value %}checked{% endif %} {% if not profile.has_accounting %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_accounting %}text-muted{% endif %}">Contabilidad {% if not profile.has_accounting %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_hotel" class="form-check-input" {% if form.can_hotel.value %}checked{% endif %} {% if not profile.has_hotel %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_hotel %}text-muted{% endif %}">Hotel {% if not profile.has_hotel %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_restaurant" class="form-check-input" {% if form.can_restaurant.value %}checked{% endif %} {% if not profile.has_restaurant %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_restaurant %}text-muted{% endif %}">Restaurante {% if not profile.has_restaurant %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_parking" class="form-check-input" {% if form.can_parking.value %}checked{% endif %} {% if not profile.has_parking %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_parking %}text-muted{% endif %}">Parqueadero {% if not profile.has_parking %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_hr" class="form-check-input" {% if form.can_hr.value %}checked{% endif %} {% if not profile.has_hr %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_hr %}text-muted{% endif %}">RRHH / Nomina {% if not profile.has_hr %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" name="can_purchases" class="form-check-input" {% if form.can_purchases.value %}checked{% endif %} {% if not profile.has_purchases %}disabled{% endif %}>
+                        <label class="form-check-label {% if not profile.has_purchases %}text-muted{% endif %}">Compras {% if not profile.has_purchases %}<small>(no activo)</small>{% endif %}</label>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% if editing %}Guardar Cambios{% else %}Crear Usuario{% endif %}</button>
+                <a href="{% url 'company_users_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

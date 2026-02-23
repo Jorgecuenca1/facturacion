@@ -1,0 +1,95 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Ordenes - Restaurante{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-receipt"></i> Ordenes</h4>
+        <small class="text-muted">Listado de todas las ordenes</small>
+    </div>
+    <div>
+        <a href="{% url 'restaurante:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'restaurante:orden_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Orden
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label class="fw-semibold small me-1">Filtrar por estado:</label>
+            <a href="{% url 'restaurante:orden_list' %}" class="btn btn-sm {% if not estado_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Todas
+            </a>
+            {% for value, label in estados %}
+            <a href="?estado={{ value }}" class="btn btn-sm {% if estado_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Numero</th>
+                        <th>Mesa</th>
+                        <th>Mesero</th>
+                        <th>Cliente</th>
+                        <th>Items</th>
+                        <th>Estado</th>
+                        <th>Total</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for orden in ordenes %}
+                    <tr>
+                        <td><strong>{{ orden.numero_orden }}</strong></td>
+                        <td>{% if orden.mesa %}Mesa {{ orden.mesa.numero }}{% else %}-{% endif %}</td>
+                        <td>{{ orden.mesero.username|default:"-" }}</td>
+                        <td>{{ orden.cliente.names|default:"-" }}</td>
+                        <td>{{ orden.detalles.count }}</td>
+                        <td>
+                            <span class="badge {% if orden.estado == 'abierta' %}bg-primary{% elif orden.estado == 'preparando' %}bg-warning text-dark{% elif orden.estado == 'servida' %}bg-info{% elif orden.estado == 'cerrada' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ orden.get_estado_display }}
+                            </span>
+                        </td>
+                        <td><strong>${{ orden.total|floatformat:0 }}</strong></td>
+                        <td>{{ orden.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'restaurante:orden_detail' orden.pk %}" class="btn btn-outline-primary" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if orden.estado != 'cerrada' and orden.estado != 'cancelada' %}
+                                <a href="{% url 'restaurante:orden_cerrar' orden.pk %}" class="btn btn-outline-success" title="Cerrar orden">
+                                    <i class="bi bi-check-circle"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            No hay ordenes registradas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

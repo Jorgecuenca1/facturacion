@@ -1,0 +1,67 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Categorias del Menu - Restaurante{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-tags"></i> Categorias del Menu</h4>
+        <small class="text-muted">Organiza los platos en categorias</small>
+    </div>
+    <div>
+        <a href="{% url 'restaurante:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'restaurante:categoria_menu_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Categoria
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripcion</th>
+                        <th>Orden</th>
+                        <th>Items</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for categoria in categorias %}
+                    <tr>
+                        <td><strong>{{ categoria.nombre }}</strong></td>
+                        <td>{{ categoria.descripcion|truncatewords:10|default:"-" }}</td>
+                        <td>{{ categoria.orden }}</td>
+                        <td>{{ categoria.items.count }}</td>
+                        <td>
+                            {% if categoria.activa %}
+                            <span class="badge bg-success">Activa</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactiva</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'restaurante:categoria_menu_edit' categoria.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No hay categorias registradas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

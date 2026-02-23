@@ -1,0 +1,93 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}{{ company.business_name }} - Admin ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0"><i class="bi bi-building"></i> {{ company.business_name }}</h4>
+    <a href="{% url 'superadmin_companies' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-info-circle"></i> Informacion</h6>
+            <table class="table table-sm mb-0">
+                <tr><td class="text-muted">Dueno</td><td><strong>{{ company.user.username }}</strong> ({{ company.user.email }})</td></tr>
+                <tr><td class="text-muted">NIT</td><td>{{ company.nit|default:"-" }}</td></tr>
+                <tr><td class="text-muted">Tipo</td><td>{{ company.get_business_type_display }}</td></tr>
+                <tr><td class="text-muted">Telefono</td><td>{{ company.phone|default:"-" }}</td></tr>
+                <tr><td class="text-muted">Direccion</td><td>{{ company.address|default:"-" }}</td></tr>
+                <tr><td class="text-muted">Registro</td><td>{{ company.created_at|date:"d/m/Y H:i" }}</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3"><i class="bi bi-puzzle"></i> Modulos</h6>
+            <div class="row g-2">
+                {% for name, active in modules_status %}
+                <div class="col-6">
+                    <span class="badge {% if active %}bg-success{% else %}bg-light text-muted{% endif %} w-100 py-2">
+                        {% if active %}<i class="bi bi-check-circle"></i>{% else %}<i class="bi bi-x-circle"></i>{% endif %}
+                        {{ name }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-people"></i> Empleados ({{ employees.count }})</h6>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Creado</th></tr>
+                </thead>
+                <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><strong>{{ emp.user.username }}</strong></td>
+                    <td>{{ emp.user.get_full_name|default:"-" }}</td>
+                    <td><span class="badge {% if emp.role == 'admin' %}bg-primary{% else %}bg-secondary{% endif %}">{{ emp.get_role_display }}</span></td>
+                    <td>{% if emp.is_active %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-danger">Inactivo</span>{% endif %}</td>
+                    <td>{{ emp.created_at|date:"d/m/Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted text-center">Sin empleados</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if subscriptions %}
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-receipt"></i> Suscripciones</h6>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr><th>Modulo</th><th>Estado</th><th>Monto</th><th>Metodo</th><th>Fecha</th></tr>
+                </thead>
+                <tbody>
+                {% for sub in subscriptions %}
+                <tr>
+                    <td>{{ sub.module.name }}</td>
+                    <td><span class="badge {% if sub.status == 'active' %}bg-success{% elif sub.status == 'cancelled' %}bg-danger{% else %}bg-warning{% endif %}">{{ sub.get_status_display }}</span></td>
+                    <td>${{ sub.amount_paid|floatformat:0 }}</td>
+                    <td>{{ sub.get_payment_method_display }}</td>
+                    <td>{{ sub.created_at|date:"d/m/Y" }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

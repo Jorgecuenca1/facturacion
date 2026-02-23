@@ -1,0 +1,107 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Recepcion #{{ recepcion.pk }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Recepcion #{{ recepcion.pk }}</h4>
+        <p class="text-muted mb-0">Detalle de la recepcion de mercancia</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'compras:recepcion_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a Recepciones
+        </a>
+        <a href="{% url 'compras:orden_detail' recepcion.orden.pk %}" class="btn btn-outline-primary">
+            <i class="bi bi-file-text"></i> Ver Orden
+        </a>
+    </div>
+</div>
+
+<!-- Info de la Recepcion -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0"><i class="bi bi-info-circle"></i> Informacion de la Recepcion</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="text-muted small">Orden de Compra</div>
+                <div class="fw-bold">
+                    <a href="{% url 'compras:orden_detail' recepcion.orden.pk %}">{{ recepcion.orden.numero }}</a>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="text-muted small">Proveedor</div>
+                <div class="fw-bold">{{ recepcion.orden.proveedor.name }}</div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Fecha</div>
+                <div class="fw-bold">{{ recepcion.fecha|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Bodega</div>
+                <div class="fw-bold">{{ recepcion.bodega.name }}</div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Recibido por</div>
+                <div class="fw-bold">{{ recepcion.created_by.username|default:"-" }}</div>
+            </div>
+        </div>
+        {% if recepcion.notas %}
+        <div class="mt-2">
+            <div class="text-muted small">Notas</div>
+            <div>{{ recepcion.notas }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Items Recibidos -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0"><i class="bi bi-box-seam"></i> Items Recibidos</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th class="text-end">Cantidad Ordenada</th>
+                        <th class="text-end">Cantidad Recibida</th>
+                        <th class="text-end">Precio Unitario</th>
+                        <th class="text-end">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detalle in detalles %}
+                    <tr>
+                        <td>
+                            <strong>{{ detalle.producto.name }}</strong>
+                            <br>
+                            <small class="text-muted">Cod: {{ detalle.producto.code_reference }}</small>
+                        </td>
+                        <td class="text-end">{{ detalle.detalle_orden.cantidad|floatformat:2 }}</td>
+                        <td class="text-end">
+                            <span class="fw-bold text-success">{{ detalle.cantidad_recibida|floatformat:2 }}</span>
+                        </td>
+                        <td class="text-end">${{ detalle.detalle_orden.precio_unitario|floatformat:0 }}</td>
+                        <td class="text-end fw-bold">${{ detalle.cantidad_recibida|floatformat:0 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No hay items en esta recepcion</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Meta info -->
+<div class="text-muted small">
+    Registrada: {{ recepcion.created_at|date:"d/m/Y H:i" }}
+</div>
+{% endblock %}

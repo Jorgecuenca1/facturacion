@@ -1,0 +1,103 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-person"></i> {{ customer.names }}</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'customer_interaction_create' customer.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nueva Interaccion</a>
+        <a href="{% url 'customer_edit' customer.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Editar</a>
+        <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+    </div>
+</div>
+
+<!-- Info del cliente -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-3">Datos del Cliente</h6>
+            <div class="mb-2"><strong>Doc:</strong> {{ customer.get_identification_document_id_display }} {{ customer.identification }}</div>
+            <div class="mb-2"><strong>Email:</strong> {{ customer.email|default:"No registrado" }}</div>
+            <div class="mb-2"><strong>Telefono:</strong> {{ customer.phone|default:"No registrado" }}</div>
+            <div class="mb-2"><strong>Direccion:</strong> {{ customer.address|default:"No registrada" }}</div>
+            <div class="mb-2"><strong>Organizacion:</strong> {{ customer.get_legal_organization_id_display }}</div>
+            {% if customer.company %}<div class="mb-2"><strong>Empresa:</strong> {{ customer.company }}</div>{% endif %}
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Total Compras</div>
+            <div class="fs-3 fw-bold text-primary">${{ total_purchases|floatformat:0 }}</div>
+            <div class="text-muted small mt-1">{{ purchase_count }} facturas</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        {% if pending_followups %}
+        <div class="card p-3 border-warning">
+            <h6 class="fw-bold text-warning"><i class="bi bi-bell"></i> Seguimientos Pendientes</h6>
+            {% for f in pending_followups %}
+            <div class="small mb-1">
+                <span class="badge bg-warning text-dark">{{ f.next_followup|date:"d/m/Y" }}</span>
+                {{ f.subject|truncatewords:8 }}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card p-3">
+            <div class="text-muted text-center py-2">Sin seguimientos pendientes</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Interacciones -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-chat-dots"></i> Historial de Interacciones</h6>
+            <a href="{% url 'customer_interaction_create' customer.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus"></i> Nueva</a>
+        </div>
+        {% for i in interactions %}
+        <div class="border rounded p-3 mb-2">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge {% if i.interaction_type == 'call' %}bg-info{% elif i.interaction_type == 'email' %}bg-primary{% elif i.interaction_type == 'visit' %}bg-success{% elif i.interaction_type == 'complaint' %}bg-danger{% elif i.interaction_type == 'whatsapp' %}bg-success{% else %}bg-secondary{% endif %} me-2">
+                        {{ i.get_interaction_type_display }}
+                    </span>
+                    <strong>{{ i.subject }}</strong>
+                </div>
+                <small class="text-muted">{{ i.created_at|date:"d/m/Y H:i" }}</small>
+            </div>
+            {% if i.notes %}<div class="text-muted mt-1 small">{{ i.notes }}</div>{% endif %}
+            {% if i.next_followup %}<div class="mt-1 small"><i class="bi bi-calendar"></i> Seguimiento: {{ i.next_followup|date:"d/m/Y" }}</div>{% endif %}
+            {% if i.created_by %}<div class="mt-1 small text-muted">Por: {{ i.created_by.username }}</div>{% endif %}
+        </div>
+        {% empty %}
+        <div class="text-muted text-center py-3">Sin interacciones registradas</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Facturas del cliente -->
+<div class="card">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-text"></i> Facturas del Cliente</h6>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Numero</th><th>Total</th><th>Estado</th><th>Fecha</th></tr></thead>
+                <tbody>
+                {% for inv in invoices %}
+                <tr style="cursor:pointer" onclick="window.location='{% url 'invoice_detail' inv.pk %}'">
+                    <td><strong>{{ inv.factus_number|default:inv.reference_code }}</strong></td>
+                    <td>${{ inv.total|floatformat:0 }}</td>
+                    <td><span class="badge badge-{{ inv.status }}">{{ inv.get_status_display }}</span></td>
+                    <td>{{ inv.created_at|date:"d/m/Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted text-center">Sin facturas</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

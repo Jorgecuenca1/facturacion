@@ -1,0 +1,234 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Orden {{ orden.numero_orden }} - Restaurante{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-receipt"></i> Orden {{ orden.numero_orden }}</h4>
+        <small class="text-muted">Creada {{ orden.created_at|date:"d/m/Y H:i" }}</small>
+    </div>
+    <div>
+        <a href="{% url 'restaurante:orden_list' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        {% if orden.estado != 'cerrada' and orden.estado != 'cancelada' %}
+        <a href="{% url 'restaurante:orden_cerrar' orden.pk %}" class="btn btn-success">
+            <i class="bi bi-check-circle"></i> Cerrar Orden
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Info de la orden -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Informacion de la Orden</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr>
+                        <td class="text-muted">Numero:</td>
+                        <td><strong>{{ orden.numero_orden }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Mesa:</td>
+                        <td>{% if orden.mesa %}Mesa {{ orden.mesa.numero }}{% else %}-{% endif %}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Mesero:</td>
+                        <td>{{ orden.mesero.username|default:"-" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Cliente:</td>
+                        <td>{{ orden.cliente.names|default:"-" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Estado:</td>
+                        <td>
+                            <span class="badge {% if orden.estado == 'abierta' %}bg-primary{% elif orden.estado == 'preparando' %}bg-warning text-dark{% elif orden.estado == 'servida' %}bg-info{% elif orden.estado == 'cerrada' %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ orden.get_estado_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Fecha:</td>
+                        <td>{{ orden.created_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% if orden.observaciones %}
+                    <tr>
+                        <td class="text-muted">Notas:</td>
+                        <td>{{ orden.observaciones }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Totales -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <strong>${{ orden.subtotal|floatformat:0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Impuestos:</span>
+                    <strong>${{ orden.impuestos|floatformat:0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Propina:</span>
+                    <strong>${{ orden.propina|floatformat:0 }}</strong>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between fs-5">
+                    <strong>Total:</strong>
+                    <strong class="text-primary">${{ orden.total|floatformat:0 }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Items de la Orden</h6>
+                {% if orden.estado != 'cerrada' and orden.estado != 'cancelada' %}
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                    <i class="bi bi-plus-lg"></i> Agregar Item
+                </button>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Cant.</th>
+                                <th>P. Unit.</th>
+                                <th>Subtotal</th>
+                                <th>Estado</th>
+                                <th>Notas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for detalle in detalles %}
+                            <tr>
+                                <td><strong>{{ detalle.item_menu.nombre }}</strong></td>
+                                <td>{{ detalle.cantidad }}</td>
+                                <td>${{ detalle.precio_unitario|floatformat:0 }}</td>
+                                <td><strong>${{ detalle.subtotal|floatformat:0 }}</strong></td>
+                                <td>
+                                    <span class="badge {% if detalle.estado == 'pendiente' %}bg-warning text-dark{% elif detalle.estado == 'preparando' %}bg-info{% elif detalle.estado == 'listo' %}bg-primary{% elif detalle.estado == 'entregado' %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ detalle.get_estado_display }}
+                                    </span>
+                                </td>
+                                <td>{{ detalle.notas|default:"-" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No hay items en esta orden</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para agregar item -->
+{% if orden.estado != 'cerrada' and orden.estado != 'cancelada' %}
+<div class="modal fade" id="addItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Agregar Item a la Orden</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Item del Menu</label>
+                    <select id="modal-item-select" class="form-select">
+                        <option value="">Seleccionar...</option>
+                        {% for item in items_menu %}
+                        <option value="{{ item.id }}" data-price="{{ item.precio }}">
+                            {{ item.nombre }} - ${{ item.precio|floatformat:0 }}
+                            {% if item.categoria %}({{ item.categoria.nombre }}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Cantidad</label>
+                    <input type="number" id="modal-cantidad" class="form-control" value="1" min="1">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Notas</label>
+                    <input type="text" id="modal-notas" class="form-control" placeholder="Notas especiales">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-add-item">
+                    <i class="bi bi-plus-lg"></i> Agregar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if orden.estado != 'cerrada' and orden.estado != 'cancelada' %}
+<script>
+(function() {
+    document.getElementById('btn-add-item').addEventListener('click', function() {
+        const itemId = document.getElementById('modal-item-select').value;
+        const cantidad = document.getElementById('modal-cantidad').value;
+        const notas = document.getElementById('modal-notas').value;
+
+        if (!itemId) {
+            alert('Seleccione un item del menu');
+            return;
+        }
+
+        const btn = this;
+        btn.disabled = true;
+
+        fetch("{% url 'restaurante:orden_agregar_item' orden.pk %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                item_menu_id: parseInt(itemId),
+                cantidad: parseInt(cantidad),
+                notas: notas
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.error || 'Error al agregar item');
+                btn.disabled = false;
+            }
+        })
+        .catch(function(err) {
+            alert('Error: ' + err.message);
+            btn.disabled = false;
+        });
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

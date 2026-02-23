@@ -1,0 +1,216 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Orden {{ orden.numero }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .order-header { background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-radius: 12px; padding: 20px; }
+    .status-badge { font-size: 0.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Orden de Compra {{ orden.numero }}</h4>
+        <p class="text-muted mb-0">Detalle de la orden de compra</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'compras:orden_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<!-- Header de la Orden -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="text-muted small">Proveedor</div>
+                <div class="fw-bold">{{ orden.proveedor.name }}</div>
+                {% if orden.proveedor.phone %}
+                <div class="small text-muted"><i class="bi bi-telephone"></i> {{ orden.proveedor.phone }}</div>
+                {% endif %}
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Fecha</div>
+                <div class="fw-bold">{{ orden.fecha|date:"d/m/Y" }}</div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Fecha Entrega</div>
+                <div class="fw-bold">
+                    {% if orden.fecha_entrega_esperada %}
+                        {{ orden.fecha_entrega_esperada|date:"d/m/Y" }}
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-2 mb-3">
+                <div class="text-muted small">Estado</div>
+                <div>
+                    {% if orden.estado == 'borrador' %}
+                        <span class="badge bg-secondary status-badge">Borrador</span>
+                    {% elif orden.estado == 'enviada' %}
+                        <span class="badge bg-primary status-badge">Enviada</span>
+                    {% elif orden.estado == 'parcial' %}
+                        <span class="badge bg-warning text-dark status-badge">Parcialmente Recibida</span>
+                    {% elif orden.estado == 'recibida' %}
+                        <span class="badge bg-success status-badge">Recibida</span>
+                    {% elif orden.estado == 'cancelada' %}
+                        <span class="badge bg-danger status-badge">Cancelada</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-3 mb-3 text-end">
+                <div class="text-muted small">Total</div>
+                <div class="fw-bold fs-4 text-primary">${{ orden.total|floatformat:0 }}</div>
+            </div>
+        </div>
+        {% if orden.observaciones %}
+        <div class="mt-2">
+            <div class="text-muted small">Observaciones</div>
+            <div>{{ orden.observaciones }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Action Buttons -->
+{% if orden.estado != 'cancelada' and orden.estado != 'recibida' %}
+<div class="d-flex gap-2 mb-4">
+    {% if orden.estado == 'borrador' %}
+    <form method="post" action="{% url 'compras:orden_enviar' orden.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" onclick="return confirm('Marcar esta orden como enviada?')">
+            <i class="bi bi-send"></i> Marcar como Enviada
+        </button>
+    </form>
+    {% endif %}
+
+    {% if orden.estado == 'enviada' or orden.estado == 'parcial' %}
+    <a href="{% url 'compras:recepcion_create' orden.pk %}" class="btn btn-success">
+        <i class="bi bi-box-seam"></i> Recibir Mercancia
+    </a>
+    {% endif %}
+
+    {% if orden.estado == 'borrador' or orden.estado == 'enviada' %}
+    <form method="post" action="{% url 'compras:orden_cancelar' orden.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Esta seguro de cancelar esta orden?')">
+            <i class="bi bi-x-circle"></i> Cancelar Orden
+        </button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Items de la Orden -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0"><i class="bi bi-list-check"></i> Items de la Orden</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Recibida</th>
+                        <th class="text-end">Pendiente</th>
+                        <th class="text-end">Precio Unit.</th>
+                        <th class="text-end">IVA %</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detalle in detalles %}
+                    <tr>
+                        <td>{{ detalle.producto.name }}</td>
+                        <td class="text-end">{{ detalle.cantidad|floatformat:2 }}</td>
+                        <td class="text-end">
+                            {% if detalle.cantidad_recibida > 0 %}
+                                <span class="text-success fw-bold">{{ detalle.cantidad_recibida|floatformat:2 }}</span>
+                            {% else %}
+                                <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if detalle.pendiente_recibir > 0 %}
+                                <span class="text-warning fw-bold">{{ detalle.pendiente_recibir|floatformat:2 }}</span>
+                            {% else %}
+                                <span class="text-success"><i class="bi bi-check-circle"></i></span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">${{ detalle.precio_unitario|floatformat:0 }}</td>
+                        <td class="text-end">{{ detalle.impuesto_porcentaje|floatformat:0 }}%</td>
+                        <td class="text-end fw-bold">${{ detalle.subtotal|floatformat:0 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="6" class="text-end fw-bold">Subtotal:</td>
+                        <td class="text-end fw-bold">${{ orden.subtotal|floatformat:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="6" class="text-end fw-bold">Impuestos:</td>
+                        <td class="text-end fw-bold">${{ orden.impuestos|floatformat:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="6" class="text-end fw-bold fs-5">Total:</td>
+                        <td class="text-end fw-bold fs-5 text-primary">${{ orden.total|floatformat:0 }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recepciones -->
+{% if recepciones %}
+<div class="card">
+    <div class="card-header bg-white">
+        <h6 class="mb-0"><i class="bi bi-inbox"></i> Recepciones</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Fecha</th>
+                        <th>Bodega</th>
+                        <th>Recibido por</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for recepcion in recepciones %}
+                    <tr>
+                        <td>{{ recepcion.pk }}</td>
+                        <td>{{ recepcion.fecha|date:"d/m/Y" }}</td>
+                        <td>{{ recepcion.bodega.name }}</td>
+                        <td>{{ recepcion.created_by.username|default:"-" }}</td>
+                        <td>
+                            <a href="{% url 'compras:recepcion_detail' recepcion.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Meta info -->
+<div class="text-muted small mt-3">
+    Creada por: {{ orden.created_by.username|default:"-" }} |
+    Fecha creacion: {{ orden.created_at|date:"d/m/Y H:i" }}
+</div>
+{% endblock %}

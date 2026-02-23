@@ -1,0 +1,71 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Habitaciones{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hab-card {
+        border-radius: 12px;
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    .hab-card:hover { transform: translateY(-3px); }
+    .badge-disponible { background: #10b981; }
+    .badge-ocupada { background: #ef4444; }
+    .badge-mantenimiento { background: #f59e0b; }
+    .badge-limpieza { background: #3b82f6; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-door-closed"></i> Habitaciones</h5>
+    <div class="d-flex gap-2">
+        <a href="{% url 'hotel:habitacion_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Nueva Habitacion</a>
+        <a href="{% url 'hotel:dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex gap-2 align-items-center flex-wrap">
+            <span class="fw-semibold small">Filtrar:</span>
+            <a href="{% url 'hotel:habitacion_list' %}" class="btn btn-sm {% if not estado_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todas</a>
+            {% for value, label in estados %}
+            <a href="?estado={{ value }}" class="btn btn-sm {% if estado_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </form>
+    </div>
+</div>
+
+<!-- Room Grid -->
+<div class="row g-3">
+    {% for hab in habitaciones %}
+    <div class="col-md-3 col-sm-4 col-6">
+        <div class="card hab-card p-3" onclick="window.location='{% url 'hotel:habitacion_edit' hab.pk %}'">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0">{{ hab.numero }}</h5>
+                <span class="badge badge-{{ hab.estado }}">{{ hab.get_estado_display }}</span>
+            </div>
+            <div class="text-muted small">
+                <div><i class="bi bi-tag"></i> {{ hab.tipo.nombre }}</div>
+                <div><i class="bi bi-layers"></i> Piso {{ hab.piso }}</div>
+                <div><i class="bi bi-people"></i> {{ hab.tipo.capacidad_personas }} persona{{ hab.tipo.capacidad_personas|pluralize:"s" }}</div>
+                <div><i class="bi bi-currency-dollar"></i> ${{ hab.tipo.precio_por_noche|floatformat:0 }}/noche</div>
+            </div>
+            {% if not hab.activa %}
+            <span class="badge bg-secondary mt-2">Inactiva</span>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card p-4 text-center text-muted">
+            No hay habitaciones registradas.
+            <a href="{% url 'hotel:habitacion_create' %}">Crear la primera</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

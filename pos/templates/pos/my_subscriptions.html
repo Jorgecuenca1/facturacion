@@ -1,0 +1,62 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold"><i class="bi bi-credit-card"></i> Mis Suscripciones</h5>
+    <a href="{% url 'module_plans' %}" class="btn btn-primary btn-sm"><i class="bi bi-puzzle"></i> Ver Modulos</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Modulo</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Fin</th>
+                        <th>Monto</th>
+                        <th>Metodo Pago</th>
+                        <th>Referencia</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for s in subscriptions %}
+                <tr>
+                    <td class="fw-bold">{{ s.module.name }}</td>
+                    <td>{{ s.start_date|date:"d/m/Y" }}</td>
+                    <td>{{ s.end_date|date:"d/m/Y" }}</td>
+                    <td>${{ s.amount_paid|floatformat:0 }}</td>
+                    <td>{{ s.get_payment_method_display }}</td>
+                    <td>{{ s.payment_reference|default:"-" }}</td>
+                    <td>
+                        <span class="badge {% if s.status == 'active' %}bg-success{% elif s.status == 'pending' %}bg-warning{% elif s.status == 'expired' %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {{ s.get_status_display }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        No tienes suscripciones. <a href="{% url 'module_plans' %}">Ver modulos disponibles</a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-body">
+        <h6 class="fw-bold"><i class="bi bi-info-circle"></i> Informacion</h6>
+        <ul class="small text-muted mb-0">
+            <li>Las suscripciones pendientes seran activadas por el administrador una vez verificado el pago.</li>
+            <li>Cuando una suscripcion esta activa, el modulo correspondiente se habilita automaticamente.</li>
+            <li>Las suscripciones expiradas se pueden renovar desde la pagina de modulos.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

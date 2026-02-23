@@ -1,0 +1,136 @@
+{% extends "pos/base.html" %}
+
+{% block title %}Espacios - Parqueadero{% endblock %}
+
+{% block extra_css %}
+<style>
+    .space-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+    }
+    .space-card {
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        color: #fff;
+        transition: transform 0.2s;
+        text-decoration: none;
+    }
+    .space-card:hover { transform: translateY(-3px); color: #fff; }
+    .space-card .space-number { font-size: 1.3rem; font-weight: 700; }
+    .space-card .space-info { font-size: 0.75rem; opacity: 0.9; }
+    .space-libre { background: linear-gradient(135deg, #10b981, #059669); }
+    .space-ocupado { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .space-reservado { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .space-mantenimiento { background: linear-gradient(135deg, #6b7280, #4b5563); }
+    .space-inactive { background: linear-gradient(135deg, #d1d5db, #9ca3af); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Espacios de Parqueadero</h4>
+        <small class="text-muted">Gestion de espacios y disponibilidad</small>
+    </div>
+    <div>
+        <a href="{% url 'parqueadero:dashboard' %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'parqueadero:espacio_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Espacio
+        </a>
+    </div>
+</div>
+
+<!-- Vista de grilla -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h6 class="mb-0">Vista de Mapa</h6>
+    </div>
+    <div class="card-body">
+        {% if espacios %}
+        <div class="space-grid">
+            {% for espacio in espacios %}
+            <a href="{% url 'parqueadero:espacio_edit' espacio.pk %}" class="space-card space-{% if not espacio.activo %}inactive{% else %}{{ espacio.estado }}{% endif %}">
+                <div class="space-number">{{ espacio.numero }}</div>
+                <div class="space-info">
+                    {% if espacio.nivel %}Nivel {{ espacio.nivel }}<br>{% endif %}
+                    {% if espacio.tipo_vehiculo %}{{ espacio.tipo_vehiculo.nombre }}<br>{% endif %}
+                    {{ espacio.get_estado_display }}
+                    {% if not espacio.activo %}<br>(Inactivo){% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-grid-3x3-gap" style="font-size: 2rem;"></i>
+            <p class="mt-2">No hay espacios configurados.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Vista de tabla -->
+<div class="card">
+    <div class="card-header bg-white">
+        <h6 class="mb-0">Vista Detallada</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Numero</th>
+                        <th>Nivel</th>
+                        <th>Tipo Vehiculo</th>
+                        <th>Estado</th>
+                        <th>Activo</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for espacio in espacios %}
+                    <tr>
+                        <td><strong>{{ espacio.numero }}</strong></td>
+                        <td>{{ espacio.nivel|default:"-" }}</td>
+                        <td>{% if espacio.tipo_vehiculo %}{{ espacio.tipo_vehiculo.nombre }}{% else %}-{% endif %}</td>
+                        <td>
+                            {% if espacio.estado == 'libre' %}
+                            <span class="badge bg-success">Libre</span>
+                            {% elif espacio.estado == 'ocupado' %}
+                            <span class="badge bg-danger">Ocupado</span>
+                            {% elif espacio.estado == 'reservado' %}
+                            <span class="badge bg-warning text-dark">Reservado</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Mantenimiento</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if espacio.activo %}
+                            <span class="badge bg-success">Si</span>
+                            {% else %}
+                            <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <a href="{% url 'parqueadero:espacio_edit' espacio.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Editar
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            No hay espacios registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

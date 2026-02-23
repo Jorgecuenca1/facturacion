@@ -1,0 +1,78 @@
+{% extends 'pos/base.html' %}
+
+{% block title %}{{ title }} - ProPOS{% endblock %}
+
+{% block content %}
+<div class="topbar">
+    <h4 class="mb-0">{{ title }}</h4>
+    <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Tipo de Documento</label>
+                    {{ form.identification_document_id }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Número de Identificación *</label>
+                    {{ form.identification }}
+                    {% if form.identification.errors %}<div class="text-danger small">{{ form.identification.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Dígito de Verificación</label>
+                    {{ form.dv }}
+                    <small class="text-muted">Solo para NIT</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nombres *</label>
+                    {{ form.names }}
+                    {% if form.names.errors %}<div class="text-danger small">{{ form.names.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Razón Social</label>
+                    {{ form.company }}
+                    <small class="text-muted">Solo persona jurídica</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nombre Comercial</label>
+                    {{ form.trade_name }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Correo Electrónico</label>
+                    {{ form.email }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Teléfono</label>
+                    {{ form.phone }}
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Dirección</label>
+                    {{ form.address }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tipo de Organización</label>
+                    {{ form.legal_organization_id }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tributo</label>
+                    {{ form.tribute_id }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Municipio ID</label>
+                    {{ form.municipality_id }}
+                    <small class="text-muted">980 = Bogotá</small>
+                </div>
+            </div>
+            <hr>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+                <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

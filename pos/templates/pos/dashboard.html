@@ -1,0 +1,167 @@
+{% extends "pos/base.html" %}
+
+{% block content %}
+<div class="topbar">
+    <h5 class="mb-0 fw-bold">Dashboard</h5>
+    <span class="text-muted">Bienvenido, {{ user.username }}</span>
+</div>
+
+{% if is_trial %}
+<div class="alert {% if can_invoice %}alert-info{% else %}alert-danger{% endif %} d-flex align-items-center mb-3">
+    <div class="me-3">
+        {% if can_invoice %}
+        <i class="bi bi-info-circle fs-4"></i>
+        {% else %}
+        <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+        {% endif %}
+    </div>
+    <div class="flex-grow-1">
+        {% if can_invoice %}
+        <strong>Plan de prueba:</strong> Has usado <strong>{{ trial_used }}</strong> de <strong>{{ trial_limit }}</strong> facturas de prueba.
+        {% else %}
+        <strong>Limite alcanzado:</strong> Has usado tus {{ trial_limit }} facturas de prueba.
+        {% endif %}
+    </div>
+    <div>
+        {% if can_invoice %}
+        <a href="{% url 'module_plans' %}" class="btn btn-primary btn-sm"><i class="bi bi-rocket-takeoff"></i> Adquirir Plan</a>
+        {% else %}
+        <a href="https://wa.me/573001234567?text=Hola%2C%20quiero%20adquirir%20un%20plan%20de%20ProPOS" class="btn btn-success btn-sm" target="_blank"><i class="bi bi-whatsapp"></i> Contactar</a>
+        <a href="{% url 'module_plans' %}" class="btn btn-primary btn-sm ms-1"><i class="bi bi-rocket-takeoff"></i> Adquirir Plan</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Ventas Hoy</div>
+                    <div class="fs-4 fw-bold text-primary">${{ total_today|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-currency-dollar"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Facturas Hoy</div>
+                    <div class="fs-4 fw-bold text-success">{{ invoices_count_today }}</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-file-earmark-check"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Ventas del Mes</div>
+                    <div class="fs-4 fw-bold text-info">${{ total_sales_month|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-graph-up"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Gastos del Mes</div>
+                    <div class="fs-4 fw-bold text-danger">${{ total_expenses_month|floatformat:0 }}</div>
+                </div>
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-cash-coin"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Clientes</div>
+            <div class="fs-4 fw-bold">{{ total_customers }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card p-3 text-center">
+            <div class="text-muted small">Productos</div>
+            <div class="fs-4 fw-bold">{{ total_products }}</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-lightning"></i> Accesos rapidos</h6>
+            <div class="d-flex gap-2 flex-wrap">
+                {% if has_pos %}<a href="{% url 'pos' %}" class="btn btn-primary btn-sm"><i class="bi bi-cart3"></i> POS</a>{% endif %}
+                {% if has_invoicing %}<a href="{% url 'invoice_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-text"></i> Facturas</a>{% endif %}
+                {% if has_inventory %}<a href="{% url 'inventory_dashboard' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-boxes"></i> Inventario</a>{% endif %}
+                {% if has_reports %}<a href="{% url 'mini_balance' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-graph-up"></i> Balance</a>{% endif %}
+                <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-people"></i> Clientes</a>
+                <a href="{% url 'product_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-seam"></i> Productos</a>
+                <a href="{% url 'module_plans' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-puzzle"></i> Modulos</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if low_stock_products %}
+<div class="card mb-4">
+    <div class="card-body">
+        <h6 class="fw-bold text-warning"><i class="bi bi-exclamation-triangle"></i> Productos con Stock Bajo</h6>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Producto</th><th>Stock</th><th>Minimo</th></tr></thead>
+                <tbody>
+                {% for p in low_stock_products %}
+                <tr>
+                    <td>{{ p.name }}</td>
+                    <td><span class="badge bg-danger">{{ p.stock_quantity }}</span></td>
+                    <td>{{ p.min_stock }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-clock-history"></i> Facturas Recientes</h6>
+            <a href="{% url 'invoice_list' %}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead>
+                    <tr><th>Numero</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Fecha</th></tr>
+                </thead>
+                <tbody>
+                {% for inv in recent_invoices %}
+                <tr style="cursor:pointer" onclick="window.location='{% url 'invoice_detail' inv.pk %}'">
+                    <td><strong>{{ inv.factus_number|default:inv.reference_code }}</strong></td>
+                    <td>{{ inv.customer.names }}</td>
+                    <td class="fw-bold">${{ inv.total|floatformat:0 }}</td>
+                    <td>
+                        <span class="badge {% if inv.status == 'validated' %}badge-validated{% elif inv.status == 'pending' %}badge-pending{% else %}badge-error{% endif %}">
+                            {{ inv.get_status_display }}
+                        </span>
+                    </td>
+                    <td>{{ inv.created_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted text-center py-4">Sin facturas aun</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
